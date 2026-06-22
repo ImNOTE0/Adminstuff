@@ -1,0 +1,4045 @@
+local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"))()
+
+local SaveManager
+pcall(function()
+    SaveManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua"))()
+end)
+
+local InterfaceManager
+pcall(function()
+    InterfaceManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/InterfaceManager.lua"))()
+end)
+
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
+
+local PARRY_ACTIVE = false
+local MAX_DISTANCE = 22
+local PARRY_WINDOW = 0.25
+
+local Blacklist = {
+    ["rbxassetid://10726630598"] = true,
+    ["rbxassetid://9649283061"] = true,
+    ["rbxassetid://10731836574"] = true,
+    ["rbxassetid://10458591524"] = true,
+    ["rbxassetid://9684989882"] = true,
+    ["rbxassetid://9684834415"] = true
+}
+
+local ValidAttackIDs = {
+    ["rbxassetid://9759925585"] = true,
+    ["rbxassetid://9759929844"] = true,
+    ["rbxassetid://9759932239"] = true,
+    ["rbxassetid://15528146022"] = true,
+    ["rbxassetid://120693489264545"] = true,
+    ["rbxassetid://17870723139"] = true,
+    ["rbxassetid://17870659032"] = true,
+    ["rbxassetid://10725302596"] = true,
+    ["rbxassetid://10725306858"] = true,
+    ["rbxassetid://10725322609"] = true,
+    ["rbxassetid://10725581785"] = true,
+    ["rbxassetid://12098442372"] = true,
+    ["rbxassetid://16732284712"] = true,
+    ["rbxassetid://16732314678"] = true,
+    ["rbxassetid://16732354728"] = true,
+    ["rbxassetid://16756133516"] = true,
+    ["rbxassetid://16756118888"] = true,
+    ["rbxassetid://16756182750"] = true,
+    ["rbxassetid://16756342254"] = true,
+    ["rbxassetid://16735457639"] = true,
+    ["rbxassetid://16735473703"] = true,
+    ["rbxassetid://9759935130"] = true,
+    ["rbxassetid://16623952612"] = true,
+    ["rbxassetid://16623967349"] = true,
+    ["rbxassetid://10397260812"] = true,
+    ["rbxassetid://10397268218"] = true,
+    ["rbxassetid://10397273086"] = true,
+    ["rbxassetid://10320198272"] = true,
+    ["rbxassetid://10323890676"] = true,
+    ["rbxassetid://10821215991"] = true,
+    ["rbxassetid://10821232464"] = true,
+    ["rbxassetid://10821247520"] = true,
+    ["rbxassetid://10821270242"] = true,
+    ["rbxassetid://17410892199"] = true,
+    ["rbxassetid://17410905936"] = true,
+    ["rbxassetid://17410921790"] = true,
+    ["rbxassetid://12164078801"] = true,
+    ["rbxassetid://70468700862328"] = true,
+    ["rbxassetid://89802270999923"] = true,
+    ["rbxassetid://17435021858"] = true,
+    ["rbxassetid://125146320899316"] = true,
+    ["rbxassetid://70509735082231"] = true,
+    ["rbxassetid://70983693554610"] = true,
+    ["rbxassetid://79102547961825"] = true,
+    ["rbxassetid://87495978084055"] = true,
+    ["rbxassetid://114804432088580"] = true,
+    ["rbxassetid://136378094969873"] = true,
+    ["rbxassetid://104083476702634"] = true,
+    ["rbxassetid://14397785678"] = true,
+    ["rbxassetid://14397774684"] = true,
+    ["rbxassetid://88739134370951"] = true,
+    ["rbxassetid://92760825380640"] = true,
+    ["rbxassetid://13790698604"] = true,
+    ["rbxassetid://13650150174"] = true,
+    ["rbxassetid://13847912624"] = true,
+    ["rbxassetid://127779101929327"] = true,
+    ["rbxassetid://10394846633"] = true,
+    ["rbxassetid://11759352907"] = true,
+    ["rbxassetid://115851422746928"] = true,
+    ["rbxassetid://16763289060"] = true,
+    ["rbxassetid://13548087302"] = true,
+    ["rbxassetid://110979014884857"] = true,
+    ["rbxassetid://11693275176"] = true,
+    ["rbxassetid://120678901607783"] = true,
+    ["rbxassetid://13548212618"] = true,
+    ["rbxassetid://18304170411"] = true,
+    ["rbxassetid://18304298931"] = true,
+    ["rbxassetid://17870488541"] = true,
+    ["rbxassetid://17870332707"] = true,
+    ["rbxassetid://18145971648"] = true,
+    ["rbxassetid://86767262102571"] = true,
+    ["rbxassetid://136435644825073"] = true,
+    ["rbxassetid://129359541753625"] = true,
+    ["rbxassetid://121441502936493"] = true,
+    ["rbxassetid://111236941863941"] = true,
+    ["rbxassetid://135681962626127"] = true,
+    ["rbxassetid://18457307579"] = true,
+    ["rbxassetid://108503681885708"] = true,
+    ["rbxassetid://50776544"] = true,
+    ["rbxassetid://12085305668"] = true,
+    ["rbxassetid://18490835012"] = true,
+    ["rbxassetid://17417199489"] = true,
+    ["rbxassetid://113120043086753"] = true,
+    ["rbxassetid://10121873124"] = true,
+    ["rbxassetid://165486894404"] = true,
+    ["rbxassetid://131883485601839"] = true,
+    ["rbxassetid://117412673074612"] = true,
+    ["rbxassetid://80857111243785"] = true,
+    ["rbxassetid://76235876404567"] = true,
+    ["rbxassetid://87347328651035"] = true,
+    ["rbxassetid://104467454717339"] = true,
+    ["rbxassetid://8883098884409"] = true,
+    ["rbxassetid://110617484336122"] = true,
+    ["rbxassetid://116178924564259"] = true,
+    ["rbxassetid://12177440739"] = true,
+    ["rbxassetid://79938033632890"] = true,
+    ["rbxassetid://12173340226"] = true,
+    ["rbxassetid://12173192550"] = true,
+    ["rbxassetid://133842811185710"] = true,
+    ["rbxassetid://103041089999661"] = true,
+    ["rbxassetid://72626075430907"] = true,
+    ["rbxassetid://1209755084"] = true,
+    ["rbxassetid://10359793690"] = true,
+    ["rbxassetid://88807320568397"] = true,
+    ["rbxassetid://136120483208987"] = true,
+    ["rbxassetid://1239688662774"] = true,
+    ["rbxassetid://87384640459083"] = true,
+    ["rbxassetid://11495506946"] = true,
+    ["rbxassetid://11495951130"] = true,
+    ["rbxassetid://74783209470860"] = true,
+    ["rbxassetid://11495664997329"] = true,
+    ["rbxassetid://13637846106193"] = true,
+    ["rbxassetid://11637843305371"] = true,
+    ["rbxassetid://11368804954515"] = true,
+    ["rbxassetid://17746999440"] = true,
+    ["rbxassetid://17744938096"] = true,
+    ["rbxassetid://17752943363"] = true,
+    ["rbxassetid://14398201313"] = true,
+    ["rbxassetid://14397643025"] = true,
+    ["rbxassetid://88765478211223"] = true,
+    ["rbxassetid://102010841548623"] = true,
+    ["rbxassetid://73308536534335"] = true,
+    ["rbxassetid://73118556218178"] = true,
+    ["rbxassetid://77652973895929"] = true,
+    ["rbxassetid://124082510091991"] = true,
+    ["rbxassetid://109406386395764"] = true,
+    ["rbxassetid://89910138204950"] = true,
+    ["rbxassetid://128836129535417"] = true,
+    ["rbxassetid://134313675409399"] = true,
+    ["rbxassetid://119972872059002"] = true,
+    ["rbxassetid://108946643738018"] = true,
+    ["rbxassetid://88283793394165"] = true,
+    ["rbxassetid://81426568284632"] = true,
+    ["rbxassetid://133906083230563"] = true,
+    ["rbxassetid://136832838544763"] = true,
+    ["rbxassetid://11137047834493"] = true,
+    ["rbxassetid://11920020287"] = true,
+    ["rbxassetid://11854728476"] = true,
+    ["rbxassetid://11924635247"] = true,
+    ["rbxassetid://11924670834"] = true,
+    ["rbxassetid://77383228546123"] = true,
+    ["rbxassetid://111445162693903"] = true,
+    ["rbxassetid://93212106259929"] = true,
+    ["rbxassetid://110795476018181"] = true,
+    ["rbxassetid://17797783139"] = true,
+    ["rbxassetid://111927185761295"] = true,
+    ["rbxassetid://15185640539"] = true,
+    ["rbxassetid://103657258175028"] = true,
+    ["rbxassetid://130485141966998"] = true,
+    ["rbxassetid://79484997595757"] = true,
+    ["rbxassetid://11295886556288"] = true,
+    ["rbxassetid://74865231620798"] = true,
+    ["rbxassetid://130976876426610"] = true,
+    ["rbxassetid://106367797659932"] = true,
+    ["rbxassetid://14287032038"] = true,
+    ["rbxassetid://14287067534"] = true,
+    ["rbxassetid://112449411960103"] = true,
+    ["rbxassetid://14288219295"] = true,
+    ["rbxassetid://133065156069098"] = true,
+    ["rbxassetid://16755349255"] = true,
+    ["rbxassetid://16756055166"] = true,
+    ["rbxassetid://13730270093"] = true,
+    ["rbxassetid://13722725583"] = true,
+    ["rbxassetid://13730151855"] = true,
+    ["rbxassetid://17169452375"] = true,
+    ["rbxassetid://122845025929492"] = true,
+    ["rbxassetid://12610341997"] = true,
+    ["rbxassetid://88016647484481"] = true,
+    ["rbxassetid://79402332715179"] = true,
+    ["rbxassetid://140206478582758"] = true,
+    ["rbxassetid://112534173448993"] = true,
+    ["rbxassetid://134751139782697"] = true,
+    ["rbxassetid://82078150977121"] = true,
+    ["rbxassetid://11520355095"] = true,
+    ["rbxassetid://78032718342613"] = true,
+    ["rbxassetid://16625593936"] = true,
+    ["rbxassetid://16646636589"] = true,
+    ["rbxassetid://122957166366207"] = true,
+    ["rbxassetid://117476347278897"] = true,
+    ["rbxassetid://140364567833403"] = true,
+    ["rbxassetid://101057191365210"] = true,
+    ["rbxassetid://118499146907372"] = true,
+    ["rbxassetid://77069629238490"] = true,
+    ["rbxassetid://126482774226790"] = true,
+    ["rbxassetid://139984271236853"] = true,
+    ["rbxassetid://10838170004"] = true,
+    ["rbxassetid://108080357764742"] = true,
+    ["rbxassetid://10861387407"] = true,
+    ["rbxassetid://10840664247"] = true,
+    ["rbxassetid://113906838488955"] = true,
+    ["rbxassetid://11534021354"] = true,
+    ["rbxassetid://12012187830"] = true,
+    ["rbxassetid://118267657080568"] = true,
+    ["rbxassetid://14437945175"] = true,
+    ["rbxassetid://85512839054416"] = true,
+    ["rbxassetid://10541019171"] = true,
+    ["rbxassetid://72502341949995"] = true,
+    ["rbxassetid://14001639023"] = true,
+    ["rbxassetid://88209866576025"] = true,
+    ["rbxassetid://129751904038870"] = true,
+    ["rbxassetid://130928215983829"] = true,
+    ["rbxassetid://140603958636750"] = true,
+    ["rbxassetid://105027820162629"] = true,
+    ["rbxassetid://71120162526813"] = true,
+    ["rbxassetid://16878840736"] = true,
+    ["rbxassetid://16827047538"] = true,
+    ["rbxassetid://15229503219"] = true,
+    ["rbxassetid://15197206905"] = true,
+    ["rbxassetid://16839216245"] = true,
+    ["rbxassetid://99986136648233"] = true,
+    ["rbxassetid://7840015523877"] = true,
+    ["rbxassetid://139250306324465"] = true,
+    ["rbxassetid://132989078587157"] = true,
+    ["rbxassetid://75184325447546"] = true,
+    ["rbxassetid://128065708306984"] = true,
+    ["rbxassetid://10712001786"] = true,
+    ["rbxassetid://10712358006"] = true,
+    ["rbxassetid://14064149213"] = true,
+    ["rbxassetid://135064380970445"] = true,
+    ["rbxassetid://17589528352"] = true,
+    ["rbxassetid://17596697461"] = true,
+    ["rbxassetid://17608841106"] = true,
+    ["rbxassetid://18261551370"] = true,
+    ["rbxassetid://10328685405"] = true,
+    ["rbxassetid://10323858210"] = true,
+    ["rbxassetid://10321913853"] = true,
+    ["rbxassetid://10328634985"] = true,
+    ["rbxassetid://109585863047332"] = true,
+    ["rbxassetid://96127949731238"] = true,
+    ["rbxassetid://11684119080"] = true,
+    ["rbxassetid://85840832960066"] = true,
+    ["rbxassetid://132019080428346"] = true,
+    ["rbxassetid://104115367124264"] = true,
+    ["rbxassetid://132853442311617"] = true,
+    ["rbxassetid://131644997435074"] = true,
+    ["rbxassetid://122751241501703"] = true,
+    ["rbxassetid://106625843919272"] = true,
+    ["rbxassetid://86151980420450"] = true,
+    ["rbxassetid://10829463802895"] = true,
+    ["rbxassetid://127949299327330"] = true,
+    ["rbxassetid://11974069482"] = true,
+    ["rbxassetid://15483493440"] = true,
+    ["rbxassetid://11996827028"] = true,
+    ["rbxassetid://10830963747"] = true,
+    ["rbxassetid://12000105905"] = true,
+    ["rbxassetid://7128853168572"] = true,
+    ["rbxassetid://73783430294518"] = true,
+    ["rbxassetid://83452242911817"] = true,
+    ["rbxassetid://11392445223"] = true,
+    ["rbxassetid://13857874771989"] = true,
+    ["rbxassetid://10392491700"] = true,
+    ["rbxassetid://14202285128"] = true,
+    ["rbxassetid://16732245851"] = true,
+    ["rbxassetid://14202891296"] = true,
+    ["rbxassetid://16732975478"] = true,
+    ["rbxassetid://138952310300662"] = true,
+    ["rbxassetid://13934402621"] = true,
+    ["rbxassetid://13931852605"] = true,
+    ["rbxassetid://12129063587"] = true,
+    ["rbxassetid://116112852682584"] = true,
+    ["rbxassetid://103656478297794"] = true,
+    ["rbxassetid://11457838569"] = true,
+    ["rbxassetid://11456547755"] = true,
+    ["rbxassetid://11457473894"] = true,
+    ["rbxassetid://94927733300831"] = true,
+    ["rbxassetid://95607654114973"] = true,
+    ["rbxassetid://93609013153912"] = true,
+    ["rbxassetid://9819210819"] = true,
+    ["rbxassetid://9649290799"] = true,
+    ["rbxassetid://96480834231010"] = true,
+    ["rbxassetid://972544378"] = true,
+    ["rbxassetid://98431206472590"] = true,
+    ["rbxassetid://9641724333"] = true,
+    ["rbxassetid://9725603001"] = true,
+    ["rbxassetid://9641648166"] = true,
+    ["rbxassetid://109504666585330"] = true,
+    ["rbxassetid://131846952639965"] = true,
+    ["rbxassetid://78950831730142"] = true
+}
+
+local BlockingRemote = nil
+
+pcall(function()
+    local chars = RS:FindFirstChild("Characters")
+    local combat = chars and chars:FindFirstChild("Combat")
+    local remotes = combat and combat:FindFirstChild("Remotes")
+    BlockingRemote = remotes and remotes:FindFirstChild("Blocking")
+end)
+
+if not BlockingRemote then
+    warn("[AUTO PARRY] Blocking remote not found. AutoParry disabled.")
+end
+
+
+local function forceStateUnlock()
+    if not PARRY_ACTIVE then return end
+    local myChar = player.Character
+    if not myChar then return end
+    local myRoot = myChar:FindFirstChild("HumanoidRootPart")
+    local myHumanoid = myChar:FindFirstChildOfClass("Humanoid")
+    if myRoot and myHumanoid then
+        myRoot.Velocity = Vector3.new(0, 0, 0)
+        myRoot.RotVelocity = Vector3.new(0, 0, 0)
+        myHumanoid:ChangeState(Enum.HumanoidStateType.Running)
+        if myHumanoid.PlatformStand then myHumanoid.PlatformStand = false end
+        if myHumanoid.Sit then myHumanoid.Sit = false end
+    end
+end
+
+local function triggerParry()
+    if not PARRY_ACTIVE then return end
+    if not BlockingRemote then return end
+    forceStateUnlock()
+    pcall(function()
+        BlockingRemote:FireServer(true)
+        BlockingRemote:FireServer(true)
+        task.wait(PARRY_WINDOW)
+        BlockingRemote:FireServer(false)
+    end)
+end
+
+print("MATH Hub...")
+
+local Window = Fluent:CreateWindow({
+    Title = "MATH Hub",
+    SubTitle = "By Mathguy",
+    TabWidth = 160,
+    Size = UDim2.fromOffset(620, 500),
+    Acrylic = false,
+    Theme = "Dark",
+    MinimizeKey = Enum.KeyCode.LeftControl,
+})
+
+local Tabs = {
+    Home = Window:AddTab({ Title = "Home", Icon = "home" }),
+    MacroLoader = Window:AddTab({ Title = "Macro Loader", Icon = "skull" }),
+    Loader = Window:AddTab({ Title = "Character Loader", Icon = "list" }),
+    SteveBuilder = Window:AddTab({ Title = "Steve Builder", Icon = "box" }),
+    Configuration = Window:AddTab({ Title = "Configuration", Icon = "settings" }),
+    Interface = Window:AddTab({ Title = "Interface", Icon = "sliders" }),
+    AutoParry = Window:AddTab({ Title = "Auto Parry", Icon = "shield" }),
+}
+
+local keybindEnabled = true
+local coreRemoteTestingEnabled = false
+local autoClearBlur = false
+local allKeybinds = {}
+local keybindDebounce = {}
+local loadedCharacterTabs = {}
+local macroLoadedTabs = {}
+local macroKeybinds = {}
+local macroBurstRunning = false
+local macroBurstDelay = 0
+local otherRemotesLoaded = false
+local unpackArgs = table.unpack or unpack
+
+local function clearScreenBlur(silent)
+    local removed = 0
+
+    for _, obj in ipairs(Lighting:GetChildren()) do
+        if obj:IsA("BlurEffect") then
+            obj:Destroy()
+            removed += 1
+        end
+    end
+
+    local camera = workspace.CurrentCamera
+    if camera then
+        for _, obj in ipairs(camera:GetChildren()) do
+            if obj:IsA("BlurEffect") then
+                obj:Destroy()
+                removed += 1
+            end
+        end
+    end
+
+    if not silent then
+        print("[MATH HUB] Cleared BlurEffects:", removed)
+    end
+end
+
+local function normalizeKey(newKey)
+    if newKey == nil then
+        return Enum.KeyCode.Unknown
+    end
+
+    local valueType = typeof(newKey)
+
+    if valueType == "EnumItem" then
+        return newKey
+    end
+
+    if valueType == "table" then
+        local possible = newKey.Value or newKey.Key or newKey.KeyCode or newKey.CurrentValue or newKey.CurrentKeybind or newKey[1]
+        if possible ~= nil then
+            return normalizeKey(possible)
+        end
+    end
+
+    if valueType == "string" then
+        if newKey == "None" or newKey == "" or newKey == "Unknown" then
+            return Enum.KeyCode.Unknown
+        end
+
+        newKey = newKey:gsub("Enum.KeyCode.", "")
+        newKey = newKey:gsub("KeyCode.", "")
+        newKey = newKey:gsub("%s+", "")
+
+        return Enum.KeyCode[newKey] or Enum.KeyCode.Unknown
+    end
+
+    return Enum.KeyCode.Unknown
+end
+
+local function resolveMove(move)
+    local remoteName = move.name or move[1]
+    local defaultKey = move.key or move[2] or "None"
+    local argType = move.arg or move[3]
+    local folderName = move.folder or "Remotes"
+    return remoteName, defaultKey, argType, folderName
+end
+
+local function getRemote(characterName, remoteName, folderName)
+    if typeof(folderName) == "table" then
+        local obj = RS
+        for _, partName in ipairs(folderName) do
+            obj = obj:FindFirstChild(partName)
+            if not obj then
+                warn("[MISSING PATH REMOTE]", characterName, table.concat(folderName, "."))
+                return nil
+            end
+        end
+
+        if not (obj:IsA("RemoteEvent") or obj:IsA("RemoteFunction")) then
+            local childRemote = obj:FindFirstChild(remoteName)
+            if childRemote and (childRemote:IsA("RemoteEvent") or childRemote:IsA("RemoteFunction")) then
+                obj = childRemote
+            else
+                warn("[NOT REMOTE]", characterName, remoteName, obj.ClassName)
+                return nil
+            end
+        end
+
+        return obj
+    end
+
+    local chars = RS:FindFirstChild("Characters")
+    if not chars then
+        warn("[MISSING] ReplicatedStorage.Characters")
+        return nil
+    end
+
+    local char = chars:FindFirstChild(characterName)
+    if not char then
+        warn("[MISSING CHARACTER]", characterName)
+        return nil
+    end
+
+    local folder = char:FindFirstChild(folderName or "Remotes")
+    if not folder then
+        warn("[MISSING FOLDER]", characterName, folderName or "Remotes")
+        return nil
+    end
+
+    local remote = folder:FindFirstChild(remoteName)
+    if not remote then
+        warn("[MISSING REMOTE]", characterName, folderName or "Remotes", remoteName)
+        return nil
+    end
+
+    if not (remote:IsA("RemoteEvent") or remote:IsA("RemoteFunction")) then
+        warn("[NOT REMOTE]", characterName, remoteName, remote.ClassName)
+        return nil
+    end
+
+    return remote
+end
+
+local function buildArgs(argType)
+    if argType == "mouse" then
+        return {mouse.Hit.Position}
+    elseif argType == "mouseCFrame" then
+        return {mouse.Hit}
+    elseif argType == "mouseTarget" then
+        return {mouse.Target}
+    elseif argType == "mouseFull" then
+        return {mouse.Hit, mouse.Hit.Position, mouse.Target}
+    elseif argType == "player" then
+        return {player}
+    end
+
+    return {}
+end
+
+local function folderToLabel(folderName)
+    if typeof(folderName) == "table" then
+        return table.concat(folderName, ".")
+    end
+
+    return tostring(folderName or "Remotes")
+end
+
+local function makeSafeId(...)
+    local rawParts = {...}
+    for i, part in ipairs(rawParts) do
+        rawParts[i] = tostring(part)
+    end
+
+    local raw = table.concat(rawParts, "_")
+    raw = raw:gsub("[^%w_]", "_")
+    raw = raw:gsub("_+", "_")
+    return raw
+end
+
+local function fireRemote(characterName, remoteName, argType, folderName)
+    local remote = getRemote(characterName, remoteName, folderName)
+    if not remote then return false end
+
+    local folderLabel = folderToLabel(folderName)
+    print("[FIRE]", characterName, folderLabel, remoteName, "Arg:", argType or "none")
+
+    local ok, err = pcall(function()
+        local args = buildArgs(argType)
+
+        if remote:IsA("RemoteEvent") then
+            remote:FireServer(unpackArgs(args))
+        elseif remote:IsA("RemoteFunction") then
+            remote:InvokeServer(unpackArgs(args))
+        else
+            warn("[REMOTE SKIPPED] Wrong type:", remote:GetFullName(), remote.ClassName)
+        end
+    end)
+
+    if not ok then
+        warn("[REMOTE ERROR]", characterName, remoteName, err)
+        return false
+    end
+
+    return true
+end
+
+local function triggerKeybindRemote(keybindId, characterName, remoteName, argType, folderName)
+    if not keybindEnabled then
+        return
+    end
+
+    if UIS:GetFocusedTextBox() then
+        return
+    end
+
+    local now = os.clock()
+    if keybindDebounce[keybindId] and (now - keybindDebounce[keybindId]) < 0.18 then
+        return
+    end
+
+    keybindDebounce[keybindId] = now
+    fireRemote(characterName, remoteName, argType, folderName)
+end
+
+local Characters = {
+    ["SCP-173"] = {
+        icon = "user",
+        moves = {
+            {"BlinkRush", "None"},
+        }
+    },
+    ["ReverseFlash"] = {
+        icon = "user",
+        moves = {
+            {"RampantFlurry", "None"},
+            {"Counter", "None"},
+        }
+    },
+    ["SoldierBoy"] = {
+        icon = "user",
+        moves = {
+            {"MoveOne", "None"},
+            {"Radiation", "None"},
+            {"Finisher", "None"},
+            {"Radiation2", "None"},
+            {"MoveTwo", "None"},
+            {"MoveThree", "None"},
+        }
+    },
+    ["Steve_H"] = {
+        icon = "user",
+        moves = {
+            {"FireworkThrow", "None", "mouse"},
+            {"Finisher", "None"},
+            {"Hard", "None"},
+            {"Bruised", "None"},
+            {"Dustin", "None"},
+            {"Death", "None"},
+            {"ShieldCounter", "None"},
+            {"MasterRemote", "None"},
+            {"FinisherMain", "None"},
+            {"KingSteve", "None"},
+            {"VineSlammer", "None"},
+            {"Homerun", "None"},
+        }
+    },
+    ["Zodiac"] = {
+        icon = "user",
+        moves = {
+            {"ShotHit", "None", "mouse"},
+            {"LightHit", "None", "mouse"},
+            {"Rope", "None", "mouse"},
+            {"Counter", "None"},
+            {"Kick", "None"},
+            {"Stomp", "None"},
+            {"Finisher", "None"},
+            {"Mark", "None"},
+        }
+    },
+    ["TheBatman"] = {
+        icon = "user",
+        moves = {
+            {"Skydive", "None"},
+            {"AdShotRemote", "None", "mouse"},
+            {"MoveOne", "None"},
+            {"MiniExplosive", "None"},
+            {"VengeanceCombo", "None"},
+            {"MaskSwitch", "None"},
+            {"HeavyCapeRemote", "None"},
+            {"Counter", "None"},
+            {"GrappleUp", "None"},
+            {"ChestSlice", "None"},
+            {"BatMobile", "None"},
+        }
+    },
+    ["SSB"] = {
+        icon = "user",
+        moves = {
+            {"VoidDeath", "None"},
+            {"GlitchRem", "None"},
+        }
+    },
+    ["StarLight"] = {
+        icon = "user",
+        moves = {
+            {"CloseBlast", "None", "mouse"},
+            {"RangeBlasts", "None", "mouse"},
+            {"Counter", "None"},
+            {"GroundBlast", "None", "mouse"},
+            {"Finisher", "None"},
+        }
+    },
+    ["Speed"] = {
+        icon = "user",
+        moves = {
+            {"Shake", "None"},
+            {"Rage", "None"},
+            {"Counter", "None"},
+            {"Finisher", "None"},
+        }
+    },
+    ["Springtrap"] = {
+        icon = "user",
+        moves = {
+            {"Bash1", "None"},
+            {"Counter", "None"},
+            {"Phantom", "None"},
+            {"Finisher", "None"},
+            {"CustomDeath", "None"},
+            {"MaskOnserv", "None"},
+            {"BonnieCounter", "None"},
+            {"MoveTwo", "None"},
+            {"CounterNew", "None"},
+            {"MoveOne", "None"},
+            {"MoveFour", "None"},
+            {"FinisherNew", "None"},
+            {"MoveE", "None"},
+        }
+    },
+    ["Pibby"] = {
+        icon = "user",
+        moves = {
+            {"GlitchSwipe", "None"},
+            {"Finisher", "None"},
+            {"RushHit", "None", "mouse"},
+            {"Counter", "None"},
+            {"DisruptedDash", "None"},
+            {"Darkness", "None"},
+        }
+    },
+    ["2099"] = {
+        icon = "user",
+        moves = {
+            {"CellCounter", "None"},
+            {"WebSpikes", "None", "mouse"},
+            {"Finisher", "None"},
+            {"Backup", "None"},
+            {"FinisherClean", "None"},
+            {"BikeExplode", "None"},
+        }
+    },
+    ["Vecna"] = {
+        icon = "user",
+        moves = {
+            {"QuickChoke", "None"},
+            {"TelePunch", "None"},
+            {"ForceField", "None"},
+            {"OverheadThrow", "None", "mouse"},
+            {"WindExplosion", "None"},
+            {"ElevenFinisher", "None"},
+            {"ArmBreak", "None"},
+            {"ElevenE", "None"},
+            {"ElCounter", "None"},
+            {"Awakening", "None"},
+            {"MindFlayer", "None"},
+        }
+    },
+    ["Vigilante"] = {
+        icon = "user",
+        moves = {
+            {"GunShoot", "None", "mouse"},
+            {"Vigilante", "None"},
+            {"QuickStab", "None"},
+            {"Dynamite", "None"},
+            {"Finisher", "None"},
+            {"ChainsawPierce", "None"},
+            {"GunshotCombat", "None", "mouse"},
+            {"SniperShot", "None", "mouse"},
+            {"MoveTwo", "None"},
+            {"SniperShotStop", "None", "mouse"},
+        }
+    },
+    ["Thanos"] = {
+        icon = "user",
+        moves = {
+            {"PowerBeam", "None", "mouse"},
+            {"PowerBeamHit", "None", "mouse"},
+            {"PowerSlam", "None"},
+            {"MeteorShower", "None", "mouse"},
+            {"SpaceTeleport", "None"},
+            {"Blackhole", "None", "mouse"},
+            {"RealitySwap", "None"},
+            {"SoulFinder", "None"},
+            {"Snap", "None"},
+            {"TimeStop", "None"},
+            {"EarthSpikes", "None", "mouse"},
+            {"PowerDetonation", "None"},
+        }
+    },
+    ["Wanda"] = {
+        icon = "user",
+        moves = {
+            {"ChaosShield", "None"},
+            {"ChaosFinisher", "None"},
+            {"ChaosShock", "None"},
+            {"ChaosBarrage", "None"},
+            {"Torture", "None"},
+            {"RockThrow", "None", "mouse"},
+            {"Explosion", "None"},
+            {"SmackDown", "None"},
+            {"PowerSteal", "None"},
+            {"HexBlast", "None", "mouse"},
+            {"Overheadthrow", "None", "mouse"},
+            {"Combat", "None"},
+            {"HexBlastDown", "None", "mouse"},
+        }
+    },
+    ["Tate"] = {
+        icon = "user",
+        moves = {
+            {"Bezine", "None"},
+            {"BezineHit", "None", "mouse"},
+            {"ShotgunRush", "None", "mouse"},
+            {"Shoot", "None", "mouse"},
+            {"Finisher", "None"},
+            {"Counter", "None"},
+            {"RubberMan", "None"},
+        }
+    },
+    ["SpiderMan"] = {
+        icon = "user",
+        moves = {
+            {"WebShoot", "None", "mouse"},
+            {"WebGlue", "None", "mouse"},
+            {"DownSlam", "None"},
+            {"UpperCut", "None"},
+            {"TomDownSlam", "None"},
+            {"WebGrenade", "None", "mouse"},
+            {"AndrewDownSlam", "None"},
+            {"WebBlossem", "None", "mouse"},
+            {"TrippleShot", "None", "mouse"},
+            {"WebHit", "None", "mouse"},
+            {"WebGrapple", "None", "mouse"},
+            {"Webswing", "None", "mouse"},
+            {"TomFinisher", "None"},
+            {"DownSlam2", "None"},
+            {"WebShootLeft", "None", "mouse"},
+            {"WebBallRem", "None", "mouse"},
+            {"WebBlizCounter", "None", "mouse"},
+            {"ElectricWebs", "None", "mouse"},
+            {"Symbiote", "None"},
+            {"SymbiotePunch", "None"},
+        }
+    },
+    ["Springbonnie"] = {
+        icon = "user",
+        moves = {
+            {"CustomDeath", "None"},
+            {"HeavyKickRem", "None"},
+            {"Assist", "None"},
+            {"KickHit", "None", "mouse"},
+            {"ProjectileHit", "None", "mouse"},
+            {"Cupcake", "None", "mouse"},
+            {"CupcakeHit", "None", "mouse"},
+            {"StabBelly", "None"},
+        }
+    },
+    ["Wednesday"] = {
+        icon = "user",
+        moves = {
+            {"Thing", "None"},
+            {"Pierce", "None"},
+            {"Finisher", "None"},
+            {"CelloRemote", "None"},
+            {"FlipKick", "None"},
+            {"ThingThrow", "None", "mouse"},
+        }
+    },
+    ["Amazo"] = {
+        icon = "user",
+        moves = {
+            {"Counter", "None"},
+            {"MoveOne", "None"},
+            {"Finisher", "None"},
+        }
+    },
+    ["Zoom"] = {
+        icon = "user",
+        moves = {
+            {"Counter", "None"},
+            {"Choke", "None"},
+            {"Finisher", "None"},
+            {"V9", "None"},
+            {"MoveOne", "None"},
+            {"Portal", "None", "mouse"},
+        }
+    },
+    ["TheFlashCw"] = {
+        icon = "user",
+        moves = {
+            {"LightningThrow", "None", "mouse"},
+            {"Barrage", "None"},
+            {"SuperSonicPunch", "None"},
+            {"FastestMan", "None"},
+            {"FastestMan1", "None"},
+            {"WindTunnel", "None"},
+            {"Final", "None"},
+            {"FinalLaunch", "None"},
+            {"Mirrage", "None"},
+            {"ReverseFinisher", "None"},
+            {"TimeMirrage", "None"},
+            {"Rush", "None"},
+            {"LightningHit", "None", "mouse"},
+            {"CounterHit", "None", "mouse"},
+            {"Finisher", "None"},
+            {"VibrateArm", "None"},
+            {"MoveOne", "None"},
+            {"FreezeCharacterAnim", "None", "mouse"},
+            {"BarrageHit", "None", "mouse"},
+            {"EzraLightning", "None", "mouse"},
+        }
+    },
+    ["Saitama"] = {
+        icon = "user",
+        moves = {
+            {"DeathCounter", "None"},
+            {"DeathCounterDmg", "None"},
+        }
+    },
+    ["Rambo"] = {
+        icon = "user",
+        moves = {
+            {"RapidShoot", "None", "mouse"},
+            {"Gunshoothitground", "None", "mouse"},
+            {"SpikeTrap", "None", "mouse"},
+            {"Finisher", "None"},
+            {"WoundHeal", "None"},
+        }
+    },
+    ["Walter"] = {
+        icon = "user",
+        moves = {
+            {"Explosion", "None"},
+            {"GunCounter", "None", "mouse"},
+            {"GunCounterHit", "None", "mouse"},
+            {"GunPoint", "None", "mouse"},
+            {"ExplodeCar", "None"},
+        }
+    },
+    ["SCPGuard"] = {
+        icon = "user",
+        moves = {
+            {"HitShotGun", "None", "mouse"},
+            {"SculptureBash", "None"},
+            {"ShyGuy", "None"},
+            {"Grenade", "None", "mouse"},
+            {"Finisher", "None"},
+            {"ShotgunHit", "None", "mouse"},
+        }
+    },
+    ["Quicksilver"] = {
+        icon = "user",
+        moves = {
+            {"TimeStop", "None"},
+        }
+    },
+    ["A-Train"] = {
+        icon = "user",
+        moves = {
+            {"Finisher", "None"},
+            {"Grab", "None"},
+            {"BellyPunch", "None"},
+            {"Hammer", "None"},
+            {"QuicksilverFinisher", "None"},
+            {"GrabGore", "None"},
+            {"BehindYou", "None"},
+            {"BehindYou2", "None"},
+            {"RunHit", "None", "mouse"},
+            {"Counter", "None"},
+        }
+    },
+    ["Anakin"] = {
+        icon = "user",
+        moves = {
+            {"SpinCombo", "None"},
+            {"FallenAngel", "None"},
+            {"Counter", "None"},
+            {"ForcePush", "None"},
+            {"Finisher", "None"},
+            {"DropKickRem", "None"},
+            {"ChargeSlash", "None"},
+            {"SlashRelease", "None"},
+            {"ChargeStart", "None"},
+            {"ForceHold", "None"},
+            {"Rage", "None"},
+            {"RageOff", "None"},
+        }
+    },
+    ["Brian"] = {
+        icon = "user",
+        moves = {
+            {"Counter", "None"},
+            {"Finisher", "None"},
+            {"MoveOne", "None"},
+            {"MoveTwo", "None"},
+            {"MoveFour", "None"},
+            {"EMoveRemote", "None"},
+        }
+    },
+    ["Combat"] = {
+        icon = "user",
+        moves = {
+            {"Blocking", "None"},
+            {"Lunge", "None"},
+            {"BloodExplode", "None"},
+            {"Combo", "None"},
+            {"ComboEndRemote", "None"},
+            {"HitEffect", "None", "mouse"},
+            {"HitEffectEnd", "None", "mouse"},
+            {"HitEffectBlades", "None", "mouse"},
+            {"Knockback", "None"},
+            {"ComboWeak", "None"},
+            {"KnockbackVall", "None"},
+            {"Swing", "None"},
+            {"SwingEnd", "None"},
+            {"KoStar", "None"},
+            {"M1", "None"},
+            {"M4", "None"},
+            {"FallDmg", "None"},
+            {"BloodBomb", "None", "mouse"},
+            {"BodyExplode", "None"},
+            {"KnockbackPush", "None"},
+            {"BloodBomb2", "None", "mouse"},
+            {"KoStarRequest", "None"},
+        }
+    },
+    ["Creel"] = {
+        icon = "user",
+        moves = {
+            {"Finisher", "None"},
+            {"Shake", "None"},
+            {"Counter", "None"},
+            {"Clock", "None"},
+            {"VinePull", "None"},
+            {"VinePierce", "None"},
+            {"MoveOne", "None"},
+            {"FourWill", "None"},
+        }
+    },
+    ["DareDevil"] = {
+        icon = "user",
+        moves = {
+            {"BilClubRange", "None", "mouse"},
+            {"BilClubs", "None"},
+            {"Grapple", "None"},
+            {"Landing", "None"},
+        }
+    },
+    ["DarthVader"] = {
+        icon = "user",
+        moves = {
+            {"Pull", "None"},
+            {"SaberThrowHit", "None", "mouse"},
+            {"Bash2", "None"},
+            {"WindExplosion", "None"},
+            {"WindExplosion1", "None"},
+            {"QuickChoke", "None"},
+            {"Finisher", "None"},
+        }
+    },
+    ["Deep"] = {
+        icon = "user",
+        moves = {
+            {"Surf", "None"},
+            {"Slam", "None"},
+            {"SharkPool", "None"},
+            {"DeepThoughts", "None"},
+            {"Whale", "None"},
+            {"Counter", "None"},
+            {"Finisher", "None"},
+            {"Surf2", "None"},
+        }
+    },
+    ["Deku"] = {
+        icon = "user",
+        moves = {
+            {"Counter", "None"},
+            {"Finisher", "None"},
+        }
+    },
+    ["Demogorgon"] = {
+        icon = "user",
+        moves = {
+            {"MoveFour", "None"},
+            {"MoveTwo", "None"},
+        }
+    },
+    ["Dexter"] = {
+        icon = "user",
+        moves = {
+            {"LiverBlows", "None"},
+            {"Harpoon", "None", "mouse"},
+            {"Counter", "None"},
+            {"Garrote", "None"},
+            {"Finisher", "None"},
+            {"M99", "None"},
+            {"Trashbag", "None"},
+        }
+    },
+    ["DoctorStrange"] = {
+        icon = "user",
+        moves = {
+            {"CounterPush", "None"},
+            {"BigShieldRemote", "None"},
+            {"TendrillSlam", "None"},
+            {"TendrillSlam2", "None"},
+            {"WhipAttack", "None"},
+            {"CloneIllusion", "None"},
+            {"Bolts", "None", "mouse"},
+            {"PortalBullets", "None", "mouse"},
+            {"HeavyHitRemote", "None", "mouse"},
+            {"Finisher", "None"},
+        }
+    },
+    ["Eren"] = {
+        icon = "user",
+        moves = {
+            {"Counter", "None"},
+            {"TitanMode", "None"},
+            {"TitanModeOut", "None"},
+            {"MoveOne", "None"},
+            {"MoveThree", "None"},
+            {"MoveFourTitan", "None"},
+            {"TitanStomp", "None"},
+            {"MoveTwo", "None"},
+            {"MoveOneP2", "None"},
+            {"MoveE", "None"},
+            {"Finisher", "None"},
+            {"Rumbling", "None"},
+            {"RumblingStepFX", "None"},
+            {"RumblingStart", "None"},
+        }
+    },
+    ["FrontMan"] = {
+        icon = "user",
+        moves = {
+            {"Shove", "None"},
+            {"Spinner", "None"},
+            {"MealTime", "None"},
+            {"Mp5", "None"},
+            {"Finisher", "None"},
+            {"LightsOut", "None"},
+        }
+    },
+    ["Ghostface"] = {
+        icon = "user",
+        moves = {
+            {"Stab", "None"},
+            {"Vanish", "None"},
+            {"CounterStab", "None"},
+            {"Double", "None"},
+            {"Finisher", "None"},
+            {"Stab2", "None"},
+            {"PixelStab", "None"},
+            {"Reveal", "None"},
+            {"Call", "None"},
+        }
+    },
+    ["Gigachad"] = {
+        icon = "user",
+        moves = {
+            {"Barrage", "None"},
+            {"Pose", "None"},
+            {"Lunge", "None"},
+            {"GigaRun", "None"},
+            {"FinalPunch", "None"},
+            {"BarrageHit", "None", "mouse"},
+            {"GigaRun2", "None"},
+        }
+    },
+    ["Gru"] = {
+        icon = "user",
+        moves = {
+            {"FartGunFire", "None", "mouse"},
+        }
+    },
+    ["Homelander"] = {
+        icon = "user",
+        moves = {
+            {name = "MoveOne", key = "None", folder = "Remotes"},
+            {name = "V1", key = "None", folder = "Remotes"},
+            {"LaserEyes", "None", "mouse"},
+            {"LaserEyesHit", "None", "mouse"},
+            {name = "InvokeHeat", key = "None", arg = "mouse", folder = {"Events", "Heatvision", "InvokeHeat"}},
+            {name = "HeatvisionHit", key = "None", arg = "mouse", folder = {"Events", "Heatvision", "HeatvisionHit"}},
+            {"Slamdown", "None", "mouse"},
+            {"Rush", "None"},
+            {"HomelanderCrusher", "None"},
+            {"ThrowDown", "None", "mouse"},
+            {"Slamdown2", "None", "mouse"},
+            {"EagleStrike", "None"},
+            {"Finisher", "None"},
+            {"EarClap", "None"},
+            {"HitGround", "None", "mouse"},
+        }
+    },
+    ["HumanTorch"] = {
+        icon = "user",
+        moves = {
+            {"MoveOne", "None"},
+            {"MoveFour", "None"},
+            {"MoveFive", "None"},
+            {"Counter", "None"},
+        }
+    },
+    ["Invincible"] = {
+        icon = "user",
+        moves = {
+            {"HeavyPunch", "None"},
+            {"ComboPunch", "None"},
+            {"UpKick", "None"},
+            {"Counters", "None"},
+            {"Drill", "None"},
+            {"Finisher", "None"},
+            {"Swipes", "None"},
+            {"DrillEffect", "None"},
+        }
+    },
+    ["Iris"] = {
+        icon = "user",
+        moves = {
+            {"MoveTwo", "None"},
+            {"Counter", "None"},
+            {"MoveThree", "None"},
+            {"MoveOne", "None"},
+            {"Death", "None"},
+            {"MoveFour", "None"},
+            {"MoveFive", "None"},
+            {"MoveE", "None"},
+        }
+    },
+    ["Jeffrey"] = {
+        icon = "user",
+        moves = {
+            {"Picture", "None"},
+            {"Counter", "None"},
+            {"MoveTwo", "None"},
+            {"Finisher", "None"},
+            {"BoneSmash", "None"},
+            {"MoveFourRemote", "None"},
+            {"MoveOne", "None"},
+            {"MoveFive", "None"},
+            {"MoveE", "None"},
+            {"MoveFourUlt", "None"},
+        }
+    },
+    ["Joe"] = {
+        icon = "user",
+        moves = {
+            {"ChokeSlam", "None"},
+            {"TheCage", "None"},
+            {"StabCounter", "None"},
+            {"BugsSlam", "None"},
+            {"Finisher", "None"},
+            {"StalkerMode", "None"},
+            {"StalkerModeOffHit", "None", "mouse"},
+            {"StalkerModeOff", "None"},
+            {"Death", "None"},
+            {name = "ChaseOn", key = "None", folder = "AnimationsExtra"},
+            {name = "ChaseOff", key = "None", folder = "AnimationsExtra"},
+        }
+    },
+    ["Juggernaut"] = {
+        icon = "user",
+        moves = {
+            {"Juggernaut", "None"},
+            {"Juggernautdied", "None"},
+        }
+    },
+    ["Ken"] = {
+        icon = "user",
+        moves = {
+            {"GolfSlamRem", "None"},
+        }
+    },
+    ["Kira"] = {
+        icon = "user",
+        moves = {
+            {"MoveOne", "None"},
+            {"MoveTwo", "None"},
+            {"MoveE", "None"},
+            {"MoveFour", "None"},
+            {"Counter", "None"},
+            {"MoveFive", "None"},
+            {"DeathNoteWrite", "None"},
+        }
+    },
+    ["Kratos"] = {
+        icon = "user",
+        moves = {
+            {"ShieldCounter", "None"},
+            {"BladeHit", "None", "mouse"},
+            {"SpearRain", "None"},
+            {"ColdAxe", "None"},
+            {"BoulderColors", "None", "mouse"},
+            {"BoulderBreak", "None", "mouse"},
+            {"BoulderSlamRemote", "None", "mouse"},
+            {"Finisher", "None"},
+        }
+    },
+    ["Luffy"] = {
+        icon = "user",
+        moves = {
+            {"Balloon", "None"},
+            {"BalloonHit", "None", "mouse"},
+            {"BalloonShoot", "None", "mouse"},
+            {"Gatling", "None"},
+            {"Pistol", "None"},
+            {"Bell", "None"},
+            {"GrabStretch", "None"},
+            {"Finisher", "None"},
+        }
+    },
+    ["Lyle"] = {
+        icon = "user",
+        moves = {
+            {"ShotgunBlast", "None", "mouse"},
+            {"StealHit", "None", "mouse"},
+            {"Clap", "None"},
+            {"BrotherAssist", "None"},
+            {"ShotgunStart", "None", "mouse"},
+            {"EscapePlan", "None"},
+        }
+    },
+    ["Michael"] = {
+        icon = "user",
+        moves = {
+            {"Counter", "None"},
+            {"Moonwalk", "None"},
+            {"Finisher", "None"},
+            {"KickHit", "None", "mouse"},
+            {"Earth", "None"},
+            {"BeatIt", "None"},
+            {"DanceExtra", "None"},
+            {"MoveOne", "None"},
+        }
+    },
+    ["Miles"] = {
+        icon = "user",
+        moves = {
+            {"Webswing", "None", "mouse"},
+            {"Absorb", "None"},
+            {"FinisherTasm", "None"},
+        }
+    },
+    ["Moonknight"] = {
+        icon = "user",
+        moves = {
+            {"MoonKnightTransformation", "None"},
+            {"HeavyPunch", "None"},
+            {"SmackDown", "None"},
+            {"CrescentSplash", "None"},
+            {"MoonKnightTransformation2", "None"},
+            {"BatHit", "None", "mouse"},
+            {"BaseBallEf", "None"},
+            {"GunShots", "None", "mouse"},
+            {"BatonThrow", "None", "mouse"},
+            {"GrappleKick", "None"},
+            {"Grapplehit", "None", "mouse"},
+            {"KnockoutPunch", "None"},
+            {"CounterPunches", "None"},
+            {"KhonshuSlam", "None"},
+            {"SkyChange", "None"},
+            {"Skydive", "None"},
+            {"OverheadKick", "None"},
+            {"Heal", "None"},
+            {"BatonProjectile", "None", "mouse"},
+            {"ProjectileHit", "None", "mouse"},
+            {"Death", "None"},
+            {"MoonFinisher", "None"},
+            {"GunShot", "None", "mouse"},
+        }
+    },
+    ["MrFantastic"] = {
+        icon = "user",
+        moves = {
+            {"StretchPunch", "None"},
+            {"StretchPunchHit", "None", "mouse"},
+            {"Combat", "None"},
+            {"Finisher", "None"},
+            {"HitSpin", "None", "mouse"},
+            {"MoveTwo", "None"},
+            {"Counter", "None"},
+        }
+    },
+    ["Myers"] = {
+        icon = "user",
+        moves = {
+            {"ThroatSlash", "None"},
+            {"Finisher", "None"},
+            {"Counter", "None"},
+            {"Halligan", "None"},
+            {"ChokeThrow", "None", "mouse"},
+            {"Finisher", "None"},
+        }
+    },
+    ["OmniMan"] = {
+        icon = "user",
+        moves = {
+            {"FlightStop", "None"},
+            {"Slamdown", "None", "mouse"},
+            {"Spike", "None", "mouse"},
+            {"SpikeHit", "None", "mouse"},
+            {"Finisher", "None"},
+            {"Flight", "None"},
+            {"Clap", "None"},
+            {"Chop", "None"},
+        }
+    },
+    ["OptimusPrime"] = {
+        icon = "user",
+        moves = {
+            {"GroundSlam", "None", "mouse"},
+            {"Bash", "None"},
+        }
+    },
+    ["Patrick"] = {
+        icon = "user",
+        moves = {
+            {"ChainsawHit", "None", "mouse"},
+            {"Finisher", "None"},
+            {"MoveOne", "None"},
+            {"MoveThree", "None"},
+            {"MoveTwo", "None"},
+            {"MoveFour", "None"},
+        }
+    },
+    ["Paul"] = {
+        icon = "user",
+        moves = {
+            {"Counter", "None"},
+            {"Bombs", "None", "mouse"},
+            {"VoiceHit", "None", "mouse"},
+            {"Finisher", "None"},
+            {"Worm", "None"},
+            {"SpinPaul", "None"},
+        }
+    },
+    ["Peacemaker"] = {
+        icon = "user",
+        moves = {
+            {"SonicBoom", "None"},
+            {"HumanTorpedo", "None"},
+            {"AntiGravity", "None"},
+            {"PeaceShieldEquip", "None"},
+            {"PeaceShieldEquip2", "None"},
+            {"ShieldBash", "None"},
+            {"GunShoot", "None", "mouse"},
+            {"Finisher", "None"},
+            {"HitGun", "None", "mouse"},
+            {"HitGunp2", "None", "mouse"},
+            {"ShieldSlash", "None"},
+            {"Eagly", "None"},
+        }
+    },
+    ["Pennywise"] = {
+        icon = "user",
+        moves = {
+            {"MoveOne", "None"},
+            {"MoveTwo", "None"},
+            {"MoveThree", "None"},
+            {"MoveFive", "None"},
+            {"MoveFour", "None"},
+            {"MoveE", "None"},
+            {"Brutality", "None"},
+            {"SpiderRush", "None"},
+        }
+    },
+    ["Lawliet"] = {
+        icon = "user",
+        moves = {
+            {"MoveOne", "None"},
+            {"MoveTwo", "None"},
+            {"Counter", "None"},
+            {"MoveFour", "None"},
+            {"Finisher", "None"},
+            {"EMove", "None"},
+            {"EMoveHeli", "None"},
+        }
+    },
+    ["Eddie"] = {
+        icon = "user",
+        moves = {
+            {"MoveOne", "None"},
+            {"MoveFour", "None"},
+            {"MoveE", "None"},
+            {"Finisher", "None"},
+            {"MoveTwo", "None"},
+        }
+    },
+    ["Billy"] = {
+        icon = "user",
+        moves = {
+            {"Finisher", "None"},
+            {"MoveOne", "None"},
+            {"MoveThree", "None"},
+            {"MoveFour", "None"},
+        }
+    },
+    ["SuperMan"] = {
+        icon = "user",
+        moves = {
+            {"Finisher", "None"},
+            {"MoveFour", "None"},
+            {"MoveE", "None"},
+            {"MoveOne", "None"},
+            {"Counter", "None"},
+            {"MoveTwo", "None"},
+            {"Finisher1A", "None"},
+        }
+    },
+    ["Steve"] = {
+        icon = "user",
+        moves = {
+            {"Mine", "None"},
+            {"EnderPortal", "None", "mouse"},
+            {"FireCounter", "None"},
+            {"Drag", "None"},
+            {"BlockPlace", "None"},
+            {"BowShoot", "None", "mouse"},
+            {"Bow", "None"},
+            {"MinecartHit", "None", "mouse"},
+            {"MinecartRem", "None"},
+            {"TNT", "None"},
+            {"InvisPotion", "None"},
+            {"AxeSlash", "None"},
+        }
+    },
+    ["Sonic"] = {
+        icon = "user",
+        moves = {
+            {"DashHit", "None", "mouse"},
+            {"Finisher", "None"},
+            {"PowerSteal", "None"},
+            {"DeTransform", "None"},
+            {"Transform", "None"},
+            {"Homing", "None"},
+            {"Counter", "None"},
+            {"SonicBoom", "None"},
+            {"RollEffectEven", "None"},
+        }
+    },
+    ["Conquest"] = {
+        icon = "user",
+        moves = {
+            {"MoveFive", "None"},
+            {"MoveOne", "None"},
+            {"Counter", "None"},
+            {"MoveTwo", "None"},
+            {"MoveFour", "None"},
+        }
+    },
+    ["AtomEve"] = {
+        icon = "user",
+        moves = {
+            {"EBlast", "None", "mouse"},
+            {"MoveOne", "None"},
+            {"MoveFour", "None"},
+            {"MoveTwo", "None"},
+            {"Counter", "None"},
+            {"Finisher", "None"},
+            {"CounterOff", "None"},
+        }
+    },
+    ["Thragg"] = {
+        icon = "user",
+        moves = {
+            {"MoveFour", "None"},
+            {"Counter", "None"},
+            {"MoveOne", "None"},
+        }
+    },
+    ["Mohawk"] = {
+        icon = "user",
+        moves = {
+            {"MoveOne", "None"},
+            {"MoveFour", "None"},
+        }
+    },
+    ["IronMan"] = {
+        icon = "user",
+        moves = {
+            {"Special", "None"},
+            {"EMove", "None"},
+            {"Counter", "None"},
+            {"MoveOne", "None"},
+            {"MoveTwo", "None"},
+            {"MoveFour", "None"},
+            {"MoveFive", "None"},
+        }
+    },
+}
+
+local OtherRemotes = {
+    {name = "|\"\"?:", type = "RemoteEvent", parts = {"|\"\"?:"}},
+    {name = "RemovePlayerData", type = "BindableEvent", parts = {"RemovePlayerData"}},
+    {name = "BarrageEvent", type = "RemoteEvent", parts = {"BarrageEvent"}},
+    {name = "BarrageNotify", type = "RemoteEvent", parts = {"BarrageNotify"}},
+    {name = "CMDX_Loader", type = "RemoteEvent", parts = {"CMDX_Loader"}},
+    {name = "CantAttackRem", type = "RemoteEvent", parts = {"CantAttackRem"}},
+    {name = "CountdownRemote", type = "RemoteEvent", parts = {"CountdownRemote"}},
+    {name = "DevGod", type = "RemoteEvent", parts = {"DevGod"}},
+    {name = "FlipSide", type = "RemoteEvent", parts = {"FlipSide"}},
+    {name = "MessageChat", type = "RemoteEvent", parts = {"MessageChat"}},
+    {name = "MessageCoins", type = "RemoteEvent", parts = {"MessageCoins"}},
+    {name = "Nuke", type = "BindableEvent", parts = {"Nuke"}},
+    {name = "NukeServer", type = "RemoteEvent", parts = {"NukeServer"}},
+    {name = "Random", type = "RemoteEvent", parts = {"System", "Random"}},
+    {name = "ChangeChar", type = "RemoteEvent", parts = {"SelectACharacter", "ChangeChar"}},
+    {name = "BadTrip", type = "RemoteEvent", parts = {"Remotes", "Camera", "BadTrip"}},
+    {name = "Vibration", type = "RemoteEvent", parts = {"Remotes", "Camera", "Vibration"}},
+    {name = "Vib2", type = "RemoteEvent", parts = {"Remotes", "Camera", "Vib2"}},
+    {name = "SmallExplosion", type = "RemoteEvent", parts = {"Remotes", "Camera", "SmallExplosion"}},
+    {name = "SmallBump", type = "RemoteEvent", parts = {"Remotes", "Camera", "SmallBump"}},
+    {name = "RoughDriving", type = "RemoteEvent", parts = {"Remotes", "Camera", "RoughDriving"}},
+    {name = "ReallyBigExplosion", type = "RemoteEvent", parts = {"Remotes", "Camera", "ReallyBigExplosion"}},
+    {name = "HandheldCamera", type = "RemoteEvent", parts = {"Remotes", "Camera", "HandheldCamera"}},
+    {name = "ExplosionNormal", type = "RemoteEvent", parts = {"Remotes", "Camera", "ExplosionNormal"}},
+    {name = "Explosion", type = "RemoteEvent", parts = {"Remotes", "Camera", "Explosion"}},
+    {name = "Earthquake", type = "RemoteEvent", parts = {"Remotes", "Camera", "Earthquake"}},
+    {name = "BumpRemaked", type = "RemoteEvent", parts = {"Remotes", "Camera", "BumpRemaked"}},
+    {name = "Bump", type = "RemoteEvent", parts = {"Remotes", "Camera", "Bump"}},
+    {name = "Blur", type = "RemoteEvent", parts = {"Remotes", "Camera", "Blur"}},
+    {name = "BigExplosion", type = "RemoteEvent", parts = {"Remotes", "Camera", "BigExplosion"}},
+    {name = "BigBump", type = "RemoteEvent", parts = {"Remotes", "Camera", "BigBump"}},
+    {name = "VibrationHard", type = "RemoteEvent", parts = {"Remotes", "Camera", "VibrationHard"}},
+    {name = "MessageChat", type = "RemoteEvent", parts = {"Remotes", "MessageChat"}},
+    {name = "Brutal", type = "RemoteEvent", parts = {"Remotes", "Brutal"}},
+    {name = "MessageDeath", type = "RemoteEvent", parts = {"Remotes", "MessageDeath"}},
+    {name = "RequestData", type = "RemoteFunction", parts = {"Remotes", "RequestData"}},
+    {name = "Nuke", type = "BindableEvent", parts = {"Remotes", "Nuke"}},
+    {name = "Ranked", type = "RemoteEvent", parts = {"Remotes", "Ranked"}},
+    {name = "CharacterSelection", type = "RemoteEvent", parts = {"Remotes", "CharacterSelection"}},
+    {name = "RandomMap", type = "RemoteEvent", parts = {"Remotes", "RandomMap"}},
+    {name = "Ranked1v1", type = "RemoteEvent", parts = {"Remotes", "Ranked1v1"}},
+    {name = "ImpactFrame", type = "RemoteEvent", parts = {"Remotes", "ImpactFrame"}},
+    {name = "UpdateDuelSelection", type = "RemoteEvent", parts = {"Remotes", "UpdateDuelSelection"}},
+    {name = "DuelInviteSend", type = "RemoteEvent", parts = {"Remotes", "DuelInviteSend"}},
+    {name = "DuelInviteRespond", type = "RemoteEvent", parts = {"Remotes", "DuelInviteRespond"}},
+    {name = "DuelInviteNotify", type = "RemoteEvent", parts = {"Remotes", "DuelInviteNotify"}},
+    {name = "DuelInviteToggle", type = "RemoteEvent", parts = {"Remotes", "DuelInviteToggle"}},
+    {name = "ForceRespawn", type = "BindableEvent", parts = {"Ranked1v1", "ForceRespawn"}},
+    {name = "WinCamera", type = "RemoteEvent", parts = {"Ranked1v1", "WinCamera"}},
+    {name = "BlackScreen", type = "RemoteEvent", parts = {"Ranked1v1", "BlackScreen"}},
+    {name = "RoundTimer", type = "RemoteEvent", parts = {"Ranked1v1", "RoundTimer"}},
+    {name = "Basic", type = "RemoteEvent", parts = {"Movement", "Rocks", "Remotes", "Basic"}},
+    {name = "Medium", type = "RemoteEvent", parts = {"Movement", "Rocks", "Remotes", "Medium"}},
+    {name = "CircleBasic", type = "RemoteEvent", parts = {"Movement", "Rocks", "Remotes", "CircleBasic"}},
+    {name = "Edance1", type = "RemoteEvent", parts = {"Emote", "Remotes", "Edance1"}},
+    {name = "Edance2", type = "RemoteEvent", parts = {"Emote", "Remotes", "Edance2"}},
+    {name = "Edance3", type = "RemoteEvent", parts = {"Emote", "Remotes", "Edance3"}},
+    {name = "FlagChanged", type = "RemoteEvent", parts = {"Emote", "Remotes", "FlagChanged"}},
+    {name = "WallHit", type = "RemoteEvent", parts = {"Characters", "Values", "WallHit"}, arg = "mouse"},
+    {name = "AdminNotify", type = "RemoteEvent", parts = {"AdminNotify"}},
+    {name = "AdminBanGui", type = "RemoteEvent", parts = {"AdminBanGui"}},
+}
+
+local function getObjectFromParts(parts)
+    local obj = RS
+
+    for _, partName in ipairs(parts) do
+        obj = obj:FindFirstChild(partName)
+        if not obj then
+            return nil
+        end
+    end
+
+    return obj
+end
+
+local function fireOtherRemote(remoteData)
+    if remoteData.name == "Blur" then
+        warn("[BLUR REMOTE BLOCKED] Use Clear Screen Blur instead.")
+        clearScreenBlur()
+        return
+    end
+
+    if not coreRemoteTestingEnabled then
+        warn("[CORE BLOCKED] Enable Core/System Remote Testing first:", remoteData.name)
+        return
+    end
+
+    local obj = getObjectFromParts(remoteData.parts)
+    if not obj then
+        warn("[MISSING CORE REMOTE]", remoteData.name)
+        return
+    end
+
+    print("[CORE FIRE]", remoteData.type, remoteData.name, table.concat(remoteData.parts, "."))
+
+    local ok, err = pcall(function()
+        if remoteData.type == "RemoteEvent" and obj:IsA("RemoteEvent") then
+            if remoteData.arg == "mouse" then
+                obj:FireServer(mouse.Hit.Position)
+            else
+                obj:FireServer()
+            end
+        elseif remoteData.type == "RemoteFunction" and obj:IsA("RemoteFunction") then
+            if remoteData.arg == "mouse" then
+                obj:InvokeServer(mouse.Hit.Position)
+            else
+                obj:InvokeServer()
+            end
+        else
+            warn("[CORE SKIPPED] Not client-fireable or wrong type:", remoteData.name, obj.ClassName)
+        end
+    end)
+
+    if not ok then
+        warn("[CORE ERROR]", remoteData.name, err)
+    end
+end
+
+local function buildCharacterTab(characterName, data)
+    if loadedCharacterTabs[characterName] then
+        Window:SelectTab(loadedCharacterTabs[characterName])
+        print("[ALREADY LOADED]", characterName)
+        return
+    end
+
+    local tab = Window:AddTab({
+        Title = characterName,
+        Icon = data.icon or "user",
+    })
+
+    loadedCharacterTabs[characterName] = tab
+
+    local moveCount = #data.moves
+    tab:AddParagraph({
+        Title = characterName .. " (" .. tostring(moveCount) .. " remotes)",
+        Content = "Lazy loaded. Buttons and keybinds both call the same protected remote runner.",
+    })
+
+    for index, move in ipairs(data.moves) do
+        local remoteName, defaultKey, argType, folderName = resolveMove(move)
+        local folderLabel = folderToLabel(folderName)
+        local keybindId = makeSafeId(characterName, folderLabel, remoteName, tostring(index), "Key")
+        local initialKey = normalizeKey(defaultKey)
+
+        allKeybinds[keybindId] = {
+            Id = keybindId,
+            Character = characterName,
+            Remote = remoteName,
+            Folder = folderName,
+            FolderLabel = folderLabel,
+            ArgType = argType,
+            Key = initialKey,
+        }
+
+        tab:AddButton({
+            Title = remoteName,
+            Description = "Fire " .. folderLabel .. "/" .. remoteName .. " | Arg: " .. tostring(argType or "none"),
+            Callback = function()
+                fireRemote(characterName, remoteName, argType, folderName)
+            end
+        })
+
+        tab:AddKeybind(keybindId, {
+            Title = remoteName .. " Key",
+            Description = "Default: " .. tostring(defaultKey or "None") .. ". Click to choose a key.",
+            Mode = "Hold",
+            Default = defaultKey or "None",
+
+            Callback = function(isPressed)
+                if isPressed == false then
+                    return
+                end
+
+                triggerKeybindRemote(keybindId, characterName, remoteName, argType, folderName)
+            end,
+
+            ChangedCallback = function(newKey)
+                local finalKey = normalizeKey(newKey)
+                allKeybinds[keybindId].Key = finalKey
+                keybindDebounce[keybindId] = os.clock()
+
+                if finalKey ~= Enum.KeyCode.Unknown then
+                    print("[KEY SET]", characterName, remoteName, "=", finalKey.Name)
+
+                    for id, bind in pairs(allKeybinds) do
+                        if id ~= keybindId and bind.Key == finalKey then
+                            warn("[KEY DUPLICATE]", finalKey.Name, "also used by", bind.Character, bind.Remote)
+                        end
+                    end
+                else
+                    print("[KEY SET]", characterName, remoteName, "= None")
+                end
+            end,
+        })
+    end
+
+    tab:AddButton({
+        Title = "Reset This Tab Keybinds",
+        Description = "Sets all " .. characterName .. " keys back to None internally",
+        Callback = function()
+            for _, bind in pairs(allKeybinds) do
+                if bind.Character == characterName then
+                    bind.Key = Enum.KeyCode.Unknown
+                    keybindDebounce[bind.Id] = nil
+                end
+            end
+            print("[RESET KEYS]", characterName)
+        end
+    })
+
+    tab:AddButton({
+        Title = "Print Keybinds",
+        Description = "Print selected keybinds for this character",
+        Callback = function()
+            print("===== " .. characterName .. " KEYBINDS =====")
+            for _, bind in pairs(allKeybinds) do
+                if bind.Character == characterName then
+                    local keyName = (bind.Key and bind.Key.Name) or "Unknown"
+                    print(bind.FolderLabel or folderToLabel(bind.Folder), bind.Remote, "=", keyName, "Arg:", bind.ArgType or "none")
+                end
+            end
+        end
+    })
+
+    Window:SelectTab(tab)
+end
+
+local function buildOtherRemotesTab()
+    if otherRemotesLoaded then
+        print("[OTHER REMOTES] already loaded")
+        return
+    end
+
+    otherRemotesLoaded = true
+
+    local tab = Window:AddTab({
+        Title = "Other Remotes",
+        Icon = "radio",
+    })
+
+    tab:AddParagraph({
+        Title = "Other/Core Remotes (" .. tostring(#OtherRemotes) .. ")",
+        Content = "Lazy loaded. These are non-character remotes. They are blocked until you enable Core/System Remote Testing on Home.",
+    })
+
+    for _, remoteData in ipairs(OtherRemotes) do
+        tab:AddButton({
+            Title = remoteData.name .. " [" .. remoteData.type .. "]",
+            Description = table.concat(remoteData.parts, "."),
+            Callback = function()
+                fireOtherRemote(remoteData)
+            end
+        })
+    end
+
+    tab:AddButton({
+        Title = "Print Other/Core Remotes",
+        Description = "Print all other/core remote paths",
+        Callback = function()
+            print("===== OTHER/CORE REMOTES =====")
+            for _, remoteData in ipairs(OtherRemotes) do
+                print(remoteData.type, remoteData.name, table.concat(remoteData.parts, "."))
+            end
+        end
+    })
+    Window:SelectTab(tab)
+end
+
+local function stopMacroBurst()
+    macroBurstRunning = false
+    print("[MACRO X3] Stop requested.")
+end
+
+local function fireSkillX3(characterName, remoteName, argType, folderName)
+    if macroBurstRunning then
+        warn("[MACRO] Another macro is already running. Press STOP first.")
+        return
+    end
+
+    macroBurstRunning = true
+    print("[MACRO X3] Start:", characterName, remoteName)
+
+    task.spawn(function()
+        for i = 1, 3 do
+            if not macroBurstRunning then
+                break
+            end
+
+            print("[MACRO X3 FIRE]", characterName, remoteName, "x" .. tostring(i))
+            fireRemote(characterName, remoteName, argType, folderName)
+            task.wait(macroBurstDelay)
+        end
+
+        macroBurstRunning = false
+        print("[MACRO] Finished:", characterName, remoteName)
+    end)
+end
+
+local function buildMacroCharacterTab(characterName, data)
+    if macroLoadedTabs[characterName] then
+        Window:SelectTab(macroLoadedTabs[characterName])
+        print("[MACRO TAB ALREADY LOADED]", characterName)
+        return
+    end
+
+    local tab = Window:AddTab({
+        Title = characterName .. " Macro",
+        Icon = data.icon or "zap",
+    })
+
+    macroLoadedTabs[characterName] = tab
+
+    tab:AddParagraph({
+        Title = characterName .. " Macro x3",
+        Content = "Every ability below has its own button and keybind.",
+    })
+
+    tab:AddButton({
+        Title = "STOP Macro ",
+        Description = "Stops the current ability burst",
+        Callback = function()
+            stopMacroBurst()
+        end
+    })
+
+    tab:AddButton({
+        Title = "Reset This Macro Tab Keybinds",
+        Description = "Clears all Macro keybinds for " .. characterName,
+        Callback = function()
+            for id, bind in pairs(macroKeybinds) do
+                if bind.Character == characterName then
+                    bind.Key = Enum.KeyCode.Unknown
+                    keybindDebounce[id] = nil
+                end
+            end
+
+            print("[MACRO RESET TAB]", characterName)
+            print("[NOTE] If Fluent still visually shows a key, the internal key is already cleared.")
+        end
+    })
+
+    for index, move in ipairs(data.moves) do
+        local remoteName, defaultKey, argType, folderName = resolveMove(move)
+        local folderLabel = folderToLabel(folderName)
+        local macroKeybindId = makeSafeId(characterName, folderLabel, remoteName, tostring(index), "MacroX3Key")
+
+        macroKeybinds[macroKeybindId] = {
+            Id = macroKeybindId,
+            Character = characterName,
+            Remote = remoteName,
+            ArgType = argType,
+            Folder = folderName,
+            FolderLabel = folderLabel,
+            Key = Enum.KeyCode.Unknown,
+        }
+
+        tab:AddButton({
+            Title = remoteName .. " x3",
+            Description = "Fire " .. folderLabel .. "/" .. remoteName .. " three times | Arg: " .. tostring(argType or "none"),
+            Callback = function()
+                fireSkillX3(characterName, remoteName, argType, folderName)
+            end
+        })
+
+        tab:AddKeybind(macroKeybindId, {
+            Title = remoteName .. " x3 Key",
+            Description = "Keybind for " .. characterName .. " / " .. remoteName .. " x3",
+            Mode = "Hold",
+            Default = "None",
+
+            Callback = function(isPressed)
+                if isPressed == false then
+                    return
+                end
+
+                if not keybindEnabled then
+                    return
+                end
+
+                if UIS:GetFocusedTextBox() then
+                    return
+                end
+
+                local now = os.clock()
+                if keybindDebounce[macroKeybindId] and (now - keybindDebounce[macroKeybindId]) < 0.25 then
+                    return
+                end
+
+                keybindDebounce[macroKeybindId] = now
+                fireSkillX3(characterName, remoteName, argType, folderName)
+            end,
+
+            ChangedCallback = function(newKey)
+                local finalKey = normalizeKey(newKey)
+
+                if macroKeybinds[macroKeybindId] then
+                    macroKeybinds[macroKeybindId].Key = finalKey
+                end
+
+                keybindDebounce[macroKeybindId] = os.clock()
+
+                if finalKey ~= Enum.KeyCode.Unknown then
+                    print("[MACRO KEY SET]", characterName, remoteName, "=", finalKey.Name)
+                else
+                    print("[MACRO KEY SET]", characterName, remoteName, "= None")
+                end
+            end,
+        })
+    end
+
+    Window:SelectTab(tab)
+end
+
+Tabs.MacroLoader:AddParagraph({
+    Title = "Macro Loader - ALL Characters",
+    Content = "Loads every character from the Characters registry. Each character gets its own Macro tab, and every ability inside gets its own button keybind.",
+})
+
+Tabs.MacroLoader:AddButton({
+    Title = "STOP Current Macro",
+    Description = "Stops any running ability macro",
+    Callback = function()
+        stopMacroBurst()
+    end
+})
+
+Tabs.MacroLoader:AddButton({
+    Title = "Reset Macro Keybinds",
+    Description = "Clears all loaded Macro keybinds internally",
+    Callback = function()
+        for id, bind in pairs(macroKeybinds) do
+            bind.Key = Enum.KeyCode.Unknown
+            keybindDebounce[id] = nil
+        end
+
+        print("[MACRO RESET] All loaded macro keybinds set to None internally.")
+        print("[NOTE] If Fluent still visually shows a key, re-click it or reload the tab; the internal key is cleared.")
+    end
+})
+
+Tabs.MacroLoader:AddButton({
+    Title = "Macro Keybind Diagnostics",
+    Description = "Prints active macro x3 keybinds",
+    Callback = function()
+        print("===== MACRO X3 KEYBINDS =====")
+        local count = 0
+        local active = 0
+
+        for _, bind in pairs(macroKeybinds) do
+            count += 1
+            if bind.Key and bind.Key ~= Enum.KeyCode.Unknown then
+                active += 1
+                print("[MACRO KEY]", bind.Character, bind.Remote, "=", bind.Key.Name, "Folder:", bind.FolderLabel or folderToLabel(bind.Folder))
+            end
+        end
+
+        print("[MACRO KEYBINDS] Loaded:", count, "Active:", active)
+    end
+})
+
+Tabs.MacroLoader:AddButton({
+    Title = "Print ALL Macro Characters",
+    Description = "Prints every character included in Macro Loader",
+    Callback = function()
+        print("===== ALL MACRO CHARACTERS =====")
+        local count = 0
+
+        for characterName, data in pairs(Characters) do
+            count += 1
+            print(count, characterName, "moves:", data.moves and #data.moves or 0)
+        end
+
+        print("[TOTAL MACRO CHARACTERS]", count)
+    end
+})
+
+Tabs.MacroLoader:AddParagraph({
+    Title = "Load ALL Character Macro Tabs",
+    Content = "Every character below comes directly from the full Characters table. Each loaded Macro tab has buttons and keybinds for every skill.",
+})
+
+local sortedMacroCharacterNames = {}
+for characterName in pairs(Characters) do
+    table.insert(sortedMacroCharacterNames, characterName)
+end
+table.sort(sortedMacroCharacterNames)
+
+for _, characterName in ipairs(sortedMacroCharacterNames) do
+    local data = Characters[characterName]
+
+    Tabs.MacroLoader:AddButton({
+        Title = "Load " .. characterName .. " Macro",
+        Description = tostring(#data.moves) .. " abilities with buttons/keybinds",
+        Callback = function()
+            buildMacroCharacterTab(characterName, data)
+        end
+    })
+end
+
+UIS.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then
+        return
+    end
+
+    if not keybindEnabled then
+        return
+    end
+
+    if UIS:GetFocusedTextBox() then
+        return
+    end
+
+    if input.UserInputType ~= Enum.UserInputType.Keyboard then
+        return
+    end
+
+    for macroKeybindId, bind in pairs(macroKeybinds) do
+        if bind.Key and bind.Key ~= Enum.KeyCode.Unknown and input.KeyCode == bind.Key then
+            local now = os.clock()
+            if keybindDebounce[macroKeybindId] and (now - keybindDebounce[macroKeybindId]) < 0.25 then
+                return
+            end
+
+            keybindDebounce[macroKeybindId] = now
+            print("[MACRO FALLBACK KEY]", bind.Character, bind.Remote, "=", bind.Key.Name)
+            fireSkillX3(bind.Character, bind.Remote, bind.ArgType, bind.Folder)
+            return
+        end
+    end
+end)
+
+Tabs.Home:AddParagraph({
+    Title = "MATH Hub",
+    Content = "Same registry content, faster load. Character tabs are created only when you click Load. This avoids creating hundreds of buttons/keybinds on startup.",
+})
+
+Tabs.Home:AddButton({
+    Title = "Clear Screen Blur",
+    Description = "Removes local BlurEffect from Lighting/Camera",
+    Callback = function()
+        clearScreenBlur()
+    end
+})
+
+Tabs.Home:AddToggle("Auto Clear Blur", {
+    Title = "Auto Clear Blur",
+    Description = "Keeps removing local BlurEffect while enabled",
+    Default = false,
+    Callback = function(value)
+        autoClearBlur = value
+        print("[AUTO CLEAR BLUR]", value)
+    end
+})
+
+Tabs.Home:AddToggle("KeybindsEnabled", {
+    Title = "Enable Keybinds",
+    Description = "Turn all custom keybinds on/off",
+    Default = true,
+    Callback = function(value)
+        keybindEnabled = value
+        print("[KEYBINDS ENABLED]", value)
+    end
+})
+
+Tabs.Home:AddToggle("CoreRemoteTestingEnabled", {
+    Title = "Enable Core/System Remote Testing",
+    Description = "OFF by default. Enables non-character remotes like camera/remotes/admin/system.",
+    Default = false,
+    Callback = function(value)
+        coreRemoteTestingEnabled = value
+        print("[CORE REMOTE TESTING]", value)
+    end
+})
+
+Tabs.Home:AddButton({
+    Title = "Load Other/Core Remotes Tab",
+    Description = "Creates the Other Remotes tab only when needed",
+    Callback = function()
+        buildOtherRemotesTab()
+    end
+})
+
+Tabs.Home:AddButton({
+    Title = "Print Loaded Keybinds",
+    Description = "Shows selected keys from loaded character tabs only",
+    Callback = function()
+        print("===== LOADED KEYBINDS =====")
+        for _, bind in pairs(allKeybinds) do
+            print(bind.Character, bind.FolderLabel or folderToLabel(bind.Folder), bind.Remote, "=", bind.Key.Name, "Arg:", bind.ArgType or "none")
+        end
+    end
+})
+
+Tabs.Home:AddButton({
+    Title = "Reset Loaded Keybinds",
+    Description = "Resets only currently loaded tabs",
+    Callback = function()
+        for _, bind in pairs(allKeybinds) do
+            bind.Key = Enum.KeyCode.Unknown
+            if bind.Id then
+                keybindDebounce[bind.Id] = nil
+            end
+        end
+        print("[RESET] Loaded keybinds set to None internally")
+    end
+})
+
+Tabs.Home:AddButton({
+    Title = "Keybind Diagnostics",
+    Description = "Prints loaded keybind count and selected keys",
+    Callback = function()
+        local count = 0
+        local active = 0
+        for _, bind in pairs(allKeybinds) do
+            count += 1
+            if bind.Key and bind.Key ~= Enum.KeyCode.Unknown then
+                active += 1
+                print("[KEYBIND]", bind.Character, bind.Remote, "=", bind.Key.Name, "Folder:", bind.FolderLabel or folderToLabel(bind.Folder))
+            end
+        end
+        print("[KEYBIND DIAGNOSTICS] Loaded:", count, "Active:", active, "Enabled:", keybindEnabled)
+    end
+})
+
+local steveBuilderRunning = false
+local steveBoxDelay = 0
+
+local function getCharacterRoot()
+    local character = player.Character or player.CharacterAdded:Wait()
+    return character:WaitForChild("HumanoidRootPart", 5)
+end
+
+local function getSteveBlockRemote()
+    local chars = RS:FindFirstChild("Characters")
+    local steve = chars and chars:FindFirstChild("Steve")
+    local remotes = steve and steve:FindFirstChild("Remotes")
+    local block = remotes and remotes:FindFirstChild("BlockPlace")
+
+    if block and block:IsA("RemoteEvent") then
+        return block
+    end
+
+    warn("[STEVE BUILDER] Missing Steve.Remotes.BlockPlace")
+    return nil
+end
+
+local function buildSteveBoxPositions(originCFrame)
+    local positions = {}
+    local spacing = 4
+    local half = 3
+    local height = 4
+    local origin = originCFrame.Position + originCFrame.LookVector * 18
+
+    local function add(x, y, z)
+        table.insert(positions, origin + Vector3.new(x * spacing, y * spacing, z * spacing))
+    end
+
+    for x = -half, half do
+        for z = -half, half do
+            add(x, 0, z)
+            add(x, height, z)
+        end
+    end
+
+    for y = 1, height - 1 do
+        for x = -half, half do
+            add(x, y, -half)
+            add(x, y, half)
+        end
+
+        for z = -half + 1, half - 1 do
+            add(-half, y, z)
+            add(half, y, z)
+        end
+    end
+
+    return positions
+end
+
+local function placeSteveBlockAt(blockRemote, hrp, pos)
+    if not blockRemote or not hrp then
+        return
+    end
+
+    hrp.CFrame = CFrame.new(pos + Vector3.new(0, 2.5, 0), pos + Vector3.new(0, 2.5, -10))
+
+    task.wait(steveBoxDelay)
+
+    local ok, err = pcall(function()
+        blockRemote:FireServer()
+    end)
+
+    if not ok then
+        warn("[STEVE BUILDER] BlockPlace error:", err)
+    end
+end
+
+local function startSteveBoxLoop()
+    if steveBuilderRunning then
+        warn("[STEVE BUILDER] Already running.")
+        return
+    end
+
+    local hrp = getCharacterRoot()
+    local blockRemote = getSteveBlockRemote()
+
+    if not hrp or not blockRemote then
+        return
+    end
+
+    local startCFrame = hrp.CFrame
+    local positions = buildSteveBoxPositions(startCFrame)
+
+    steveBuilderRunning = true
+    print("[STEVE BUILDER] Started constant box loop. Blocks:", #positions)
+
+    task.spawn(function()
+        while steveBuilderRunning do
+            hrp = getCharacterRoot()
+            if not hrp then
+                task.wait(0)
+                continue
+            end
+
+            for _, pos in ipairs(positions) do
+                if not steveBuilderRunning then
+                    break
+                end
+
+                placeSteveBlockAt(blockRemote, hrp, pos)
+            end
+
+            task.wait()
+        end
+
+        print("[STEVE BUILDER] Stopped.")
+    end)
+end
+
+local function stopSteveBuilder()
+    steveBuilderRunning = false
+end
+
+Tabs.SteveBuilder:AddParagraph({
+    Title = "Steve Box Builder",
+    Content = "Builds a constant teleport box loop using Steve.BlockPlace",
+})
+
+Tabs.SteveBuilder:AddButton({
+    Title = "BUILD BOX CONSTANT LOOP",
+    Description = "Teleport/place loop at ~0.01 delay.",
+    Callback = function()
+        startSteveBoxLoop()
+    end
+})
+
+Tabs.SteveBuilder:AddButton({
+    Title = "STOP",
+    Description = "Stops the Steve box loop.",
+    Callback = function()
+        stopSteveBuilder()
+    end
+})
+
+Tabs.Loader:AddParagraph({
+    Title = "Character Loader",
+    Content = "Click a character to create its tab. This keeps startup fast while preserving all characters and abilities.",
+})
+
+local sortedCharacterNames = {}
+for characterName in pairs(Characters) do
+    table.insert(sortedCharacterNames, characterName)
+end
+table.sort(sortedCharacterNames)
+
+for _, characterName in ipairs(sortedCharacterNames) do
+    local data = Characters[characterName]
+
+    Tabs.Loader:AddButton({
+        Title = "Load " .. characterName,
+        Description = tostring(#data.moves) .. " remotes",
+        Callback = function()
+            buildCharacterTab(characterName, data)
+        end
+    })
+end
+
+UIS.InputBegan:Connect(function(input, gameProcessed)
+    if not keybindEnabled then return end
+    if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+    if UIS:GetFocusedTextBox() then return end
+
+    for _, bind in pairs(allKeybinds) do
+        if bind.Key and bind.Key ~= Enum.KeyCode.Unknown and input.KeyCode == bind.Key then
+            triggerKeybindRemote(bind.Id or makeSafeId(bind.Character, bind.Remote, "Key"), bind.Character, bind.Remote, bind.ArgType, bind.Folder)
+        end
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if autoClearBlur then
+        clearScreenBlur(true)
+    end
+end)
+
+task.defer(function()
+    if SaveManager and InterfaceManager then
+        SaveManager:SetLibrary(Fluent)
+        InterfaceManager:SetLibrary(Fluent)
+
+        SaveManager:IgnoreThemeSettings()
+        SaveManager:SetIgnoreIndexes({})
+
+        InterfaceManager:SetFolder("STHubFullOptimized")
+        SaveManager:SetFolder("STHubFullOptimized/configs")
+
+        InterfaceManager:BuildInterfaceSection(Tabs.Interface)
+        SaveManager:BuildConfigSection(Tabs.Configuration)
+    else
+        Tabs.Configuration:AddParagraph({
+            Title = "Config Addons",
+            Content = "SaveManager/InterfaceManager failed to load, but the GUI and abilities still work.",
+        })
+    end
+end)
+
+local vineDropdown
+local vinePlayerValues = {}
+local selectedVinePlayer = nil
+local spamSingleActive = false
+local spamAllActive = false
+
+local function refreshVineDropdown()
+    vinePlayerValues = {}
+    for _, pl in ipairs(Players:GetPlayers()) do
+        if pl ~= player then
+            table.insert(vinePlayerValues, pl.Name)
+        end
+    end
+
+    if vineDropdown then
+        vineDropdown:SetValue(nil)
+        vineDropdown.Values = vinePlayerValues
+        if selectedVinePlayer and Players:FindFirstChild(selectedVinePlayer.Name) then
+            vineDropdown:SetValue(selectedVinePlayer.Name)
+        else
+            selectedVinePlayer = nil
+        end
+    end
+end
+
+local function fireVinePull(targetPlayer)
+    local remote = getRemote("Creel", "VinePull", "Remotes")
+    if not remote then
+        warn("[VINEPULL] Creel.VinePull remote missing")
+        return
+    end
+
+    local payload = targetPlayer and targetPlayer.Character
+    local ok, err = pcall(function()
+        if payload then
+            remote:FireServer(payload)
+        else
+            remote:FireServer()
+        end
+    end)
+
+    if not ok then
+        warn("[VINEPULL] failed:", err)
+    end
+end
+
+local VineTab = Window:AddTab({
+    Title = "Kill All",
+    Icon = "skull",
+})
+
+VineTab:AddParagraph({
+    Title = "VinePull Controls",
+    Content = "USE CREEL TO USE THIS OTHERWISE YOU WILL GET KICKED",
+})
+
+vineDropdown = VineTab:AddDropdown("VinePlayerSelect", {
+    Title = "Select Target Player",
+    Description = "Pick a player to target",
+    Values = vinePlayerValues,
+    Multi = false,
+    Default = nil,
+    Callback = function(value)
+        selectedVinePlayer = Players:FindFirstChild(value)
+        print("[VINEPULL] Selected player:", value)
+    end,
+})
+
+
+
+VineTab:AddButton({
+    Title = "Refresh Player List",
+    Description = "Update the dropdown values",
+    Callback = function()
+        refreshVineDropdown()
+        print("[VINEPULL] Player list refreshed (" .. tostring(#vinePlayerValues) .. " players)")
+    end,
+})
+
+VineTab:AddToggle("VineSpamSingle", {
+    Title = "Spam VinePull (Single)",
+    Description = "Fire VinePull repeatedly on the chosen player",
+    Default = false,
+    Callback = function(state)
+        spamSingleActive = state
+        if state and selectedVinePlayer then
+            task.spawn(function()
+                while spamSingleActive do
+                    fireVinePull(selectedVinePlayer)
+                    task.wait(0)
+                end
+            end)
+        elseif not state then
+            print("[VINEPULL] Stopped spamming single player")
+        end
+    end,
+})
+
+VineTab:AddToggle("VineSpamAll", {
+    Title = "Spam VinePull (All)",
+    Description = "Fire VinePull repeatedly on every player",
+    Default = false,
+    Callback = function(state)
+        spamAllActive = state
+        if state then
+            task.spawn(function()
+                while spamAllActive do
+                    for _, target in ipairs(Players:GetPlayers()) do
+                        if target ~= player then
+                            fireVinePull(target)
+                            task.wait(0.01)
+                        end
+                    end
+                    task.wait(0)
+                end
+            end)
+        else
+            print("[VINEPULL] Stopped spamming all")
+        end
+    end,
+})
+
+VineTab:AddButton({
+    Title = "Fire VinePull (Single)",
+    Description = "Fire once at the selected player",
+    Callback = function()
+        if selectedVinePlayer then
+            fireVinePull(selectedVinePlayer)
+        else
+            print("[VINEPULL] No player selected")
+        end
+    end,
+})
+
+VineTab:AddButton({
+    Title = "Fire VinePull (All)",
+    Description = "Fire once on every other player",
+    Callback = function()
+        for _, target in ipairs(Players:GetPlayers()) do
+            if target ~= player then
+                fireVinePull(target)
+                task.wait(0)
+            end
+        end
+        print("[VINEPULL] Fired on all players")
+    end,
+})
+Tabs.AutoParry:AddParagraph({
+ Title = "Made By TrueXaf",
+   Content = "second dev truexaf made this system.",  
+    })
+Tabs.AutoParry:AddParagraph({
+    Title = "Auto Parry Systems",
+    Content = "Blocks for you when attack comes.",
+})
+
+Tabs.AutoParry:AddToggle("ParryActiveToggle", {
+    Title = "Enable Auto Parry",
+    Description = "Enables Autoparry(useless info)r.",
+    Default = false,
+    Callback = function(value)
+        PARRY_ACTIVE = value
+        print("[AUTO PARRY]", value)
+    end
+})
+
+Tabs.AutoParry:AddSlider("ParryRangeSlider", {
+    Title = "Detection Range (Studs)",
+    Description = "Distance for detection of autoparry.",
+    Default = 22,
+    Min = 5,
+    Max = 50,
+    Rounding = 0,
+    Callback = function(value)
+        MAX_DISTANCE = value
+        print("[PARRY RANGE]", value)
+    end
+})
+
+Tabs.AutoParry:AddSlider("ParryWindowSlider", {
+    Title = "Parry Block Hold Time",
+    Description = "configures how many seconds block holds when auto parry detecs something.",
+    Default = 0.25,
+    Min = 0.1,
+    Max = 1.0,
+    Rounding = 2,
+    Callback = function(value)
+        PARRY_WINDOW = value
+        print("[PARRY WINDOW]", value)
+    end
+})
+
+local function hookCharacterSounds(character)
+    if not character then return end
+    character.DescendantAdded:Connect(function(descendant)
+        if descendant:IsA("Sound") then
+            descendant.Played:Connect(function()
+                if not PARRY_ACTIVE then return end
+                local soundId = descendant.SoundId
+                if not soundId or Blacklist[soundId] then return end
+                
+                local myChar = player.Character
+                local enemyRoot = character:FindFirstChild("HumanoidRootPart")
+                
+                if myChar and myChar:FindFirstChild("HumanoidRootPart") and enemyRoot then
+                    local distance = (myChar.HumanoidRootPart.Position - enemyRoot.Position).Magnitude
+                    if distance <= MAX_DISTANCE then
+                        if ValidAttackIDs[soundId] then
+                            task.spawn(triggerParry)
+                        end
+                    end
+                end
+            end)
+        end
+    end)
+end
+
+task.spawn(function()
+    RunService.RenderStepped:Connect(function()
+        if not PARRY_ACTIVE then return end
+        local myChar = player.Character
+        if not myChar or not myChar:FindFirstChild("HumanoidRootPart") then return end
+        local myPos = myChar.HumanoidRootPart.Position
+
+        local myHumanoid = myChar:FindFirstChildOfClass("Humanoid")
+        if myHumanoid and (myHumanoid:GetState() == Enum.HumanoidStateType.Ragdoll or myHumanoid:GetState() == Enum.HumanoidStateType.FallingDown) then
+            forceStateUnlock()
+        end
+
+        for _, enemy in ipairs(Players:GetPlayers()) do
+            if enemy == player then continue end
+            local enemyChar = enemy.Character
+            if enemyChar and enemyChar:FindFirstChild("HumanoidRootPart") and enemyChar:FindFirstChild("Humanoid") then
+                local distance = (myPos - enemyChar.HumanoidRootPart.Position).Magnitude
+                if distance <= MAX_DISTANCE then
+                    local animator = enemyChar.Humanoid:FindFirstChildOfClass("Animator")
+                    if animator then
+                        local success, tracks = pcall(function() return animator:GetPlayingAnimationTracks() end)
+                        if success and tracks then
+                            for _, track in ipairs(tracks) do
+                                local anim = track.Animation
+                                local animId = anim and anim.AnimationId
+                                if animId and not Blacklist[animId] and track.IsPlaying and track.TimePosition < 0.25 then
+                                    if ValidAttackIDs[animId] then
+                                        task.spawn(triggerParry)
+                                        break
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end)
+end)
+
+local function setupPlayerTracking(targetPlayer)
+    targetPlayer.CharacterAdded:Connect(function(char)
+        char:WaitForChild("HumanoidRootPart", 10)
+        hookCharacterSounds(char)
+    end)
+    if targetPlayer.Character then hookCharacterSounds(targetPlayer.Character) end
+end
+
+for _, pl in ipairs(Players:GetPlayers()) do
+    if pl ~= player then setupPlayerTracking(pl) end
+end
+
+Players.PlayerAdded:Connect(setupPlayerTracking)
+Players.PlayerAdded:Connect(refreshVineDropdown)
+Players.PlayerRemoving:Connect(refreshVineDropdown)
+
+refreshVineDropdown()
+-- Instant Kill All tab (AngelHub style) for MathHub
+do
+    local InstantAllTab = Window:AddTab({
+        Title = "Instant Kill All",
+        Icon = "fire",
+    })
+
+    local PlayersService = Players
+    local LocalPlayer = player
+    local RSService = game:GetService("ReplicatedStorage")
+
+    local function resolveHitGroundRemote()
+        local chars = RSService:FindFirstChild("Characters")
+        if not chars then
+            return nil
+        end
+        local home = chars:FindFirstChild("Homelander")
+        if not home then
+            return nil
+        end
+        local remotes = home:FindFirstChild("Remotes")
+        if not remotes then
+            return nil
+        end
+        local hit = remotes:FindFirstChild("HitGround")
+        if hit and hit:IsA("RemoteEvent") then
+            return hit
+        end
+        return nil
+    end
+
+    local function getPlayerNames()
+        local names = {}
+        for _, pl in ipairs(PlayersService:GetPlayers()) do
+            if pl ~= LocalPlayer then
+                table.insert(names, pl.Name)
+            end
+        end
+        table.sort(names)
+        return names
+    end
+
+    local HitCountAll = 30
+    local loopKillActive = false
+    local loopKillDelay = 5
+    local loopKillThread
+    local loopSpecificActive = false
+    local loopSpecificThread
+
+    local SelectedTargetName = nil
+    local UseSpecificTarget = false
+    local PlayerDropdownRef
+    local suppressDropdownCallback = false
+
+    local function setDropdownValue(name)
+        if PlayerDropdownRef and PlayerDropdownRef.SetValue then
+            suppressDropdownCallback = true
+            PlayerDropdownRef:SetValue(name)
+            task.defer(function()
+                suppressDropdownCallback = false
+            end)
+        end
+    end
+
+    local function syncSelectedTarget(name)
+        SelectedTargetName = name and tostring(name) or nil
+        if name then
+            setDropdownValue(name)
+        end
+    end
+
+    local function refreshTargetDropdown()
+        local values = getPlayerNames()
+        if PlayerDropdownRef then
+            PlayerDropdownRef.Values = values
+            if SelectedTargetName and not table.find(values, SelectedTargetName) then
+                syncSelectedTarget(nil)
+            else
+                setDropdownValue(SelectedTargetName)
+            end
+        else
+            PlayerDropdownRef = InstantAllTab:AddDropdown("InstantKillAllPlayerSelect", {
+                Title = "Target Player",
+                Description = "Select a specific player to focus",
+                Values = values,
+                Multi = false,
+                Default = nil,
+                Callback = function(value)
+                    if suppressDropdownCallback then
+                        return
+                    end
+                    SelectedTargetName = value and tostring(value) or nil
+                    print("[InstantKillAll] Player selected:", SelectedTargetName or "None")
+                end,
+            })
+        end
+    end
+
+    refreshTargetDropdown()
+    PlayersService.PlayerAdded:Connect(refreshTargetDropdown)
+    PlayersService.PlayerRemoving:Connect(function(pl)
+        refreshTargetDropdown()
+        if SelectedTargetName and SelectedTargetName == pl.Name then
+            SelectedTargetName = nil
+            if loopSpecificActive then
+                loopSpecificActive = false
+                warn("[InstantKillAll] Selected target left; loop disabled.")
+            end
+        end
+    end)
+
+    InstantAllTab:AddInput("InstantKillAllManualTarget", {
+        Title = "Manual Target",
+        Description = "Type a player name or part of it",
+        Placeholder = "Target name",
+        Callback = function(text)
+            if not text or text == "" then
+                return
+            end
+            local lower = text:lower()
+            for _, pl in ipairs(PlayersService:GetPlayers()) do
+                if pl ~= LocalPlayer and pl.Name:lower():find(lower, 1, true) then
+                    syncSelectedTarget(pl.Name)
+                    print("[InstantKillAll] Manual target selected:", pl.Name)
+                    return
+                end
+            end
+            warn("[InstantKillAll] No player matches:", text)
+        end,
+    })
+
+    local function collectTargets(forceSpecific)
+        local specificMode = (forceSpecific == nil) and UseSpecificTarget or forceSpecific
+        if specificMode then
+            if not SelectedTargetName then
+                return {}
+            end
+            local pl = PlayersService:FindFirstChild(SelectedTargetName)
+            if pl and pl ~= LocalPlayer and pl.Character and pl.Character.Parent then
+                return {pl.Character}
+            end
+            return {}
+        end
+
+        local targets = {}
+        for _, pl in ipairs(PlayersService:GetPlayers()) do
+            if pl ~= LocalPlayer and pl.Character and pl.Character.Parent then
+                table.insert(targets, pl.Character)
+            end
+        end
+        return targets
+    end
+
+    local function fireHitGroundOnChar(remote, targetChar)
+        if not remote or not targetChar then
+            return
+        end
+        local ok, err = pcall(function()
+            remote:FireServer(targetChar)
+        end)
+        if not ok then
+            local fallbackOk, fallbackErr = pcall(function()
+                remote:FireServer()
+            end)
+            if not fallbackOk then
+                warn("[InstantKillAll] HitGround error:", err or fallbackErr)
+            end
+        end
+    end
+
+    local function runInstantKillRound(forceSpecific, identifier)
+        local remote = resolveHitGroundRemote()
+        if not remote then
+            warn("[InstantKillAll] HitGround remote unavailable.")
+            return false
+        end
+
+        local targets = collectTargets(forceSpecific)
+        if #targets == 0 then
+            if forceSpecific or UseSpecificTarget then
+                warn("[InstantKillAll] Selected target not available.")
+            else
+                warn("[InstantKillAll] No valid targets.")
+            end
+            return false
+        end
+
+        for _, char in ipairs(targets) do
+            local playerName = char.Name
+            task.spawn(function()
+                for _ = 1, HitCountAll do
+                    fireHitGroundOnChar(remote, char)
+                end
+                print("GG" .. HitCountAll .. " finished for " .. playerName)
+            end)
+        end
+
+        print("GG" .. HitCountAll .. " initiated on " .. tostring(#targets) .. " players" .. (identifier and (" (" .. identifier .. ")") or ""))
+        return true
+    end
+
+    InstantAllTab:AddSlider("InstantKillAllHitCount", {
+        Title = "Hit Count Per Player",
+        Description = "How many HitGround calls each target receives",
+        Min = 5,
+        Max = 120,
+        Default = HitCountAll,
+        Rounding = 0,
+        Callback = function(value)
+            HitCountAll = math.max(1, math.floor(value))
+        end,
+    })
+
+    InstantAllTab:AddSlider("InstantKillAllLoopDelay", {
+        Title = "Loop Delay",
+        Description = "Seconds between each looped round",
+        Min = 1,
+        Max = 10,
+        Default = loopKillDelay,
+        Rounding = 1,
+        Callback = function(value)
+            loopKillDelay = math.max(0.5, math.floor(value * 10) / 10)
+        end,
+    })
+
+    InstantAllTab:AddToggle("InstantKillAllSpecificToggle", {
+        Title = "Target Specific Player",
+        Description = "When enabled, only the selected player gets hit",
+        Default = false,
+        Callback = function(state)
+            if state and not SelectedTargetName then
+                warn("[InstantKillAll] Select a target before enabling specific mode.")
+                if PlayerDropdownRef then
+                    PlayerDropdownRef:SetValue(nil)
+                end
+                return
+            end
+            UseSpecificTarget = state
+        end,
+    })
+
+    InstantAllTab:AddButton({
+        Title = "Damage Everyone (xN)",
+        Description = "Fire HitGround repeatedly on every other player (or just the selected target)",
+        Callback = function()
+            runInstantKillRound(false)
+        end,
+    })
+
+    InstantAllTab:AddToggle("InstantKillAllLoopToggle", {
+        Title = "Loop Kill All",
+        Description = "Repeat the damage routine on every valid player",
+        Default = false,
+        Callback = function(state)
+            loopKillActive = state
+            if state then
+                loopSpecificActive = false
+                if loopSpecificThread then
+                    task.cancel(loopSpecificThread)
+                    loopSpecificThread = nil
+                end
+                if loopKillThread then
+                    return
+                end
+                loopKillThread = task.spawn(function()
+                    while loopKillActive do
+                        if not runInstantKillRound(false, "all") then
+                            warn("[InstantKillAll] Loop halted; stopping.")
+                            loopKillActive = false
+                            break
+                        end
+                        task.wait(loopKillDelay)
+                    end
+                    print("[InstantKillAll] Loop stopped.")
+                    loopKillThread = nil
+                end)
+            else
+                loopKillActive = false
+            end
+        end,
+    })
+
+    InstantAllTab:AddToggle("InstantKillAllSpecificLoopToggle", {
+        Title = "Loop Kill Selected",
+        Description = "Repeat the damage routine on the selected player only",
+        Default = false,
+        Callback = function(state)
+            if state and not SelectedTargetName then
+                warn("[InstantKillAll] Choose a player before starting the specific loop.")
+                return
+            end
+            loopSpecificActive = state
+            if state then
+                loopKillActive = false
+                if loopKillThread then
+                    task.cancel(loopKillThread)
+                    loopKillThread = nil
+                end
+                if loopSpecificThread then
+                    return
+                end
+                loopSpecificThread = task.spawn(function()
+                    while loopSpecificActive do
+                        if not runInstantKillRound(true, "selected") then
+                            warn("[InstantKillAll] Specific loop halted; stopping.")
+                            loopSpecificActive = false
+                            break
+                        end
+                        task.wait(loopKillDelay)
+                    end
+                    print("[InstantKillAll] Specific loop stopped.")
+                    loopSpecificThread = nil
+                end)
+            else
+                loopSpecificActive = false
+            end
+        end,
+    })
+end
+-- === CHARACTER SELECTOR TAB - VERSIÓN DIAGNÓSTICA Y ROBUSTA ===
+local CharacterSelectorTab = Window:AddTab({
+    Title = "Character Selector",
+    Icon = "users",
+})
+
+CharacterSelectorTab:AddParagraph({
+    Title = "Character Switcher",
+    Content = "Choose your character",
+})
+
+local allCharacterNames = {}
+for name in pairs(Characters) do
+    table.insert(allCharacterNames, name)
+end
+table.sort(allCharacterNames)
+
+local selectedCharacterName = nil
+
+local charDropdown = CharacterSelectorTab:AddDropdown("CharSelectDropdown", {
+    Title = "Select Character",
+    Description = "Choose your favorite Character",
+    Values = allCharacterNames,
+    Multi = false,
+    Default = nil,
+    Callback = function(value)
+        selectedCharacterName = value
+    end,
+})
+
+CharacterSelectorTab:AddButton({
+    Title = "Refresh List",
+    Description = "Refresh in case of update",
+    Callback = function()
+        allCharacterNames = {}
+        for name in pairs(Characters) do table.insert(allCharacterNames, name) end
+        table.sort(allCharacterNames)
+        charDropdown.Values = allCharacterNames
+        charDropdown:SetValue(nil)
+        selectedCharacterName = nil
+    end
+})
+
+CharacterSelectorTab:AddButton({
+    Title = "Switch Character",
+    Description = "Switches to the Character choosen",
+    Callback = function()
+        if not selectedCharacterName then
+            warn("[Character Selector]")
+            return
+        end
+
+        local selectFolder = RS:FindFirstChild("SelectACharacter", true)
+        local changeRemote = selectFolder and selectFolder:FindFirstChild("ChangeChar")
+
+        if not changeRemote then
+            warn("[Character Selector]")
+            return
+        end
+
+        print("=== CHARACTER SELECTOR DEBUG ===")
+        print("Selected:", selectedCharacterName)
+        print("Remote found:", changeRemote.ClassName)
+
+        local candidate = selectFolder:FindFirstChild(selectedCharacterName)
+        print("Candidate in SelectACharacter:", candidate and candidate.Name or "NIL")
+
+        local success, err = pcall(function()
+            -- Método 1: Sin argumentos (el más común)
+            changeRemote:FireServer()
+            print("works1")
+
+            task.wait(0.3)
+
+            -- Método 2: Pasar el nombre como string
+            changeRemote:FireServer(selectedCharacterName)
+            print("works2")
+
+            task.wait(0.3)
+
+            -- Método 3: Pasar el objeto si existe
+            if candidate then
+                changeRemote:FireServer(candidate)
+                print("works3")
+            end
+        end)
+
+        if success then
+            print("working:", selectedCharacterName)
+        else
+            warn(" Error:", err)
+        end
+    end
+})
+
+CharacterSelectorTab:AddParagraph({
+    Title = "Enjoy",
+    Content = "By Mathguy.",
+})
+
+do
+    local PlayersService    = game:GetService("Players")
+    local TextChatService   = game:GetService("TextChatService")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local LocalPlayer       = PlayersService.LocalPlayer
+
+    local AdminTab = Window:AddTab({
+        Title = "Admin Marvellous",
+        Icon  = "crown",
+    })
+
+    local selectedName = nil
+    local dropdownRef = nil
+    local enableChatAutomation = false
+    local adminAllEnabled = false
+    
+    -- ===== FAKE ADMIN SYSTEM =====
+    local fakeAdmins = {}
+
+    -- ===== LOOP SYSTEM =====
+    local activeLoops = {}
+    local activeTasks = {}
+
+    local function sendChatMessage(message)
+        local tc = TextChatService.TextChannels
+        local ch = tc:FindFirstChild("RBXGeneral") or tc:FindFirstChild("General")
+        if ch and ch.SendAsync then
+            pcall(function() ch:SendAsync(message) end)
+            return
+        end
+        local oldEvents = ReplicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
+        local sayMsg   = oldEvents and oldEvents:FindFirstChild("SayMessageRequest")
+        if sayMsg then
+            pcall(function() sayMsg:FireServer(message, "All") end)
+        else
+            warn("[Admin Marvellous] No chat channel found")
+        end
+    end
+
+    -- ===== PERMISSION CHECK =====
+    local function canUseCommands(userId)
+        if adminAllEnabled then
+            return true
+        end
+
+        if userId == LocalPlayer.UserId and enableChatAutomation then
+            return true
+        end
+
+        if fakeAdmins[userId] then
+            return true
+        end
+
+        return false
+    end
+
+    local function addFakeAdminByName(name)
+        if not name or name == "" then
+            warn("[Admin] No name provided")
+            return
+        end
+        
+        local pl = findPlayerByName(name)
+        if not pl then
+            warn("[Admin] Player not found: " .. name)
+            return
+        end
+
+        fakeAdmins[pl.UserId] = true
+        sendChatMessage("👑 " .. pl.Name .. " is now an admin!")
+        print("[Admin] Added admin: " .. pl.Name)
+    end
+
+    local function removeFakeAdminByName(name)
+        if not name or name == "" then
+            warn("[Admin] No name provided")
+            return
+        end
+        
+        local pl = findPlayerByName(name)
+        if not pl then
+            warn("[Admin] Player not found: " .. name)
+            return
+        end
+
+        fakeAdmins[pl.UserId] = nil
+        sendChatMessage("❌ " .. pl.Name .. " is no longer an admin")
+        print("[Admin] Removed admin: " .. pl.Name)
+    end
+
+    local function clearAllFakeAdmins()
+        fakeAdmins = {}
+        sendChatMessage("❌ All admin permissions cleared")
+        print("[Admin] Cleared all fake admins")
+    end
+
+    -- ===== REMOTE RESOLVERS =====
+    local function resolveHitGround()
+        local hom     = ReplicatedStorage:FindFirstChild("Characters") and ReplicatedStorage.Characters:FindFirstChild("Homelander")
+        local remotes = hom and hom:FindFirstChild("Remotes")
+        local hit     = remotes and remotes:FindFirstChild("HitGround")
+        return (hit and hit:IsA("RemoteEvent")) and hit or nil
+    end
+
+    local function resolveDouble()
+        local ghost   = ReplicatedStorage:FindFirstChild("Characters") and ReplicatedStorage.Characters:FindFirstChild("Ghostface")
+        local remotes = ghost and ghost:FindFirstChild("Remotes")
+        local double  = remotes and remotes:FindFirstChild("Double")
+        return (double and double:IsA("RemoteEvent")) and double or nil
+    end
+
+    local function resolveDrag()
+        local steve   = ReplicatedStorage:FindFirstChild("Characters") and ReplicatedStorage.Characters:FindFirstChild("Steve")
+        local remotes = steve and steve:FindFirstChild("Remotes")
+        local drag    = remotes and remotes:FindFirstChild("Drag")
+        return (drag and drag:IsA("RemoteEvent")) and drag or nil
+    end
+
+    local function resolveMoonwalk()
+        local michael = ReplicatedStorage:FindFirstChild("Characters") and ReplicatedStorage.Characters:FindFirstChild("Michael")
+        local remotes = michael and michael:FindFirstChild("Remotes")
+        local moonwalk = remotes and remotes:FindFirstChild("Moonwalk")
+        return (moonwalk and moonwalk:IsA("RemoteEvent")) and moonwalk or nil
+    end
+
+    local function resolveSaberThrowHit()
+        local vader   = ReplicatedStorage:FindFirstChild("Characters") and ReplicatedStorage.Characters:FindFirstChild("DarthVader")
+        local remotes = vader and vader:FindFirstChild("Remotes")
+        local saber   = remotes and remotes:FindFirstChild("SaberThrowHit")
+        return (saber and saber:IsA("RemoteEvent")) and saber or nil
+    end
+
+    local function resolveJuggernautDied()
+        local juggernaut = ReplicatedStorage:FindFirstChild("Characters") and ReplicatedStorage.Characters:FindFirstChild("Juggernaut")
+        local remotes = juggernaut and juggernaut:FindFirstChild("Remotes")
+        local died = remotes and remotes:FindFirstChild("Juggernautdied")
+        return (died and died:IsA("RemoteEvent")) and died or nil
+    end
+
+    local function resolveFlight()
+        local omni    = ReplicatedStorage:FindFirstChild("Characters") and ReplicatedStorage.Characters:FindFirstChild("OmniMan")
+        local remotes = omni and omni:FindFirstChild("Remotes")
+        local flight  = remotes and remotes:FindFirstChild("Flight")
+        return (flight and flight:IsA("RemoteEvent")) and flight or nil
+    end
+
+    -- ===== PLAYER FINDER =====
+    function findPlayerByName(searchName)
+        if not searchName or searchName == "" then return nil end
+        
+        local searchTerm = searchName:lower()
+        local exactMatch = nil
+        local partialMatches = {}
+        
+        for _, pl in ipairs(PlayersService:GetPlayers()) do
+            if pl ~= LocalPlayer then
+                local playerNameLower = pl.Name:lower()
+                
+                if playerNameLower == searchTerm then
+                    exactMatch = pl
+                end
+                
+                if playerNameLower:sub(1, #searchTerm) == searchTerm then
+                    table.insert(partialMatches, pl)
+                end
+            end
+        end
+        
+        return exactMatch or partialMatches[1]
+    end
+
+    -- ===== ACTION FUNCTIONS =====
+    local function killCharacter(character)
+        if not character then return end
+        local hit = resolveHitGround()
+        if not hit then return end
+        
+        for i = 1, 90 do
+            pcall(function() hit:FireServer(character) end)
+        end
+    end
+
+    local function killAll()
+        local hit = resolveHitGround()
+        if not hit then return end
+        for _, pl in ipairs(PlayersService:GetPlayers()) do
+            if pl ~= LocalPlayer and pl.Character then
+                for i = 1, 90 do
+                    pcall(function() hit:FireServer(pl.Character) end)
+                end
+            end
+        end
+    end
+
+    local function killByName(name)
+        if not name or name == "" then return end
+        local pl = findPlayerByName(name)
+        if pl and pl.Character then
+            killCharacter(pl.Character)
+        end
+    end
+
+    local function chaosCharacter(character)
+        if not character then return end
+        local double = resolveDouble()
+        if not double then return end
+        pcall(function() double:FireServer(character) end)
+    end
+
+    local function chaosAll()
+        local double = resolveDouble()
+        if not double then return end
+        for _, pl in ipairs(PlayersService:GetPlayers()) do
+            if pl ~= LocalPlayer and pl.Character then
+                pcall(function() double:FireServer(pl.Character) end)
+            end
+        end
+    end
+
+    local function chaosByName(name)
+        if not name or name == "" then return end
+        local pl = findPlayerByName(name)
+        if pl and pl.Character then
+            chaosCharacter(pl.Character)
+        end
+    end
+
+    local function bringCharacter(character)
+        if not character then return end
+        local drag = resolveDrag()
+        if not drag then return end
+        pcall(function() drag:FireServer(character) end)
+    end
+
+    local function bringAll()
+        local drag = resolveDrag()
+        if not drag then return end
+        for _, pl in ipairs(PlayersService:GetPlayers()) do
+            if pl ~= LocalPlayer and pl.Character then
+                pcall(function() drag:FireServer(pl.Character) end)
+            end
+        end
+    end
+
+    local function bringByName(name)
+        if not name or name == "" then return end
+        local pl = findPlayerByName(name)
+        if pl and pl.Character then
+            bringCharacter(pl.Character)
+        end
+    end
+
+    local function crashCharacter(character)
+        if not character then return end
+        local moonwalk = resolveMoonwalk()
+        if not moonwalk then return end
+        
+        for i = 1, 120 do
+            pcall(function() moonwalk:FireServer(character) end)
+        end
+    end
+
+    local function crashAll()
+        local moonwalk = resolveMoonwalk()
+        if not moonwalk then return end
+        for _, pl in ipairs(PlayersService:GetPlayers()) do
+            if pl ~= LocalPlayer and pl.Character then
+                for i = 1, 120 do
+                    pcall(function() moonwalk:FireServer(pl.Character) end)
+                end
+            end
+        end
+    end
+
+    local function crashByName(name)
+        if not name or name == "" then return end
+        local pl = findPlayerByName(name)
+        if pl and pl.Character then
+            crashCharacter(pl.Character)
+        end
+    end
+
+    local function stunCharacter(character)
+        if not character then return end
+        local saber = resolveSaberThrowHit()
+        if not saber then return end
+        pcall(function() saber:FireServer(character) end)
+    end
+
+    local function stunAll()
+        local saber = resolveSaberThrowHit()
+        if not saber then return end
+        for _, pl in ipairs(PlayersService:GetPlayers()) do
+            if pl ~= LocalPlayer and pl.Character then
+                pcall(function() saber:FireServer(pl.Character) end)
+            end
+        end
+    end
+
+    local function stunByName(name)
+        if not name or name == "" then return end
+        local pl = findPlayerByName(name)
+        if pl and pl.Character then
+            stunCharacter(pl.Character)
+        end
+    end
+
+    -- ===== HEAL ME FUNCTION =====
+    local function healMe()
+        local died = resolveJuggernautDied()
+        if not died then
+            warn("[Heal] Juggernautdied remote not found")
+            return
+        end
+        
+        pcall(function()
+            died:FireServer()
+            
+            print("[Heal] Executed")
+        end)
+    end
+
+    -- ===== FLY FUNCTION =====
+    local flyLoopActive = false
+    local flyLoopTask = nil
+
+    local function flyOnce()
+        local flight = resolveFlight()
+        if not flight then
+            warn("[Fly] Flight remote not found")
+            return
+        end
+        
+        for i = 1, 10 do
+            pcall(function()
+                flight:FireServer()
+            end)
+        end
+       
+    end
+
+    local function startFlyLoop()
+        if flyLoopActive then
+            print("[Fly] Loop already running")
+            return
+        end
+        
+        flyLoopActive = true
+        print("[Fly] Loop started")
+        
+        flyLoopTask = task.spawn(function()
+            while flyLoopActive do
+                local flight = resolveFlight()
+                if flight then
+                    for i = 1, 10 do
+                        pcall(function()
+                            flight:FireServer()
+                        end)
+                    end
+                    
+                end
+                task.wait(1)
+            end
+            print("[Fly] Loop stopped")
+            flyLoopTask = nil
+        end)
+        
+      
+    end
+
+    local function stopFlyLoop()
+        flyLoopActive = false
+        if flyLoopTask then
+            task.cancel(flyLoopTask)
+            flyLoopTask = nil
+        end
+    
+    end
+
+    -- ===== UNIFIED LOOP MANAGER =====
+    local function startLoop(loopType, targetName)
+        targetName = targetName or "all"
+        local loopKey = loopType .. "_" .. targetName
+        
+        if activeLoops[loopKey] then
+            print("[Loop] " .. loopKey .. " already running")
+            return
+        end
+        
+        activeLoops[loopKey] = true
+        print("[Loop] Starting: " .. loopKey)
+        
+        activeTasks[loopKey] = task.spawn(function()
+            local delay = (loopType == "crash") and 0.5 or 2
+            
+            while activeLoops[loopKey] do
+                print("[Loop] Tick: " .. loopKey)
+                
+                if loopType == "kill" then
+                    if targetName == "all" then killAll()
+                    else killByName(targetName) end
+                    
+                elseif loopType == "chaos" then
+                    if targetName == "all" then chaosAll()
+                    else chaosByName(targetName) end
+                    
+                elseif loopType == "bring" then
+                    if targetName == "all" then bringAll()
+                    else bringByName(targetName) end
+                    
+                elseif loopType == "crash" then
+                    if targetName == "all" then crashAll()
+                    else crashByName(targetName) end
+                    
+                elseif loopType == "stun" then
+                    if targetName == "all" then stunAll()
+                    else stunByName(targetName) end
+                end
+                
+                task.wait(delay)
+            end
+            
+            print("[Loop] Stopped: " .. loopKey)
+            activeTasks[loopKey] = nil
+        end)
+    end
+
+    local function stopLoop(loopType, targetName)
+        targetName = targetName or "all"
+        local loopKey = loopType .. "_" .. targetName
+        
+        activeLoops[loopKey] = false
+        print("[Loop] Stopping: " .. loopKey)
+        
+        if activeTasks[loopKey] then
+            task.cancel(activeTasks[loopKey])
+            activeTasks[loopKey] = nil
+        end
+    end
+
+    local function stopAllLoops()
+        print("[Loop] Stopping all loops...")
+        for key, _ in pairs(activeLoops) do
+            activeLoops[key] = false
+            if activeTasks[key] then
+                task.cancel(activeTasks[key])
+                activeTasks[key] = nil
+            end
+        end
+        stopFlyLoop()
+    end
+
+    -- ===== COMMAND PARSERS =====
+    local validActions = {
+        kill = true,
+        chaos = true,
+        bring = true,
+        crash = true,
+        stun = true,
+    }
+
+    local function parseUnLoopAction(cmd)
+        local action, target = cmd:match("^:unloop([%a]+)%s+(.+)$")
+
+        if not action or not target then
+            return nil, nil
+        end
+
+        target = target:gsub("^%s+", ""):gsub("%s+$", "")
+
+        if not validActions[action] then
+            return nil, nil
+        end
+
+        return action, target
+    end
+
+    local function parseUnAction(cmd)
+        local action, target = cmd:match("^:un([%a]+)%s+(.+)$")
+        
+        if not action or not target then
+            return nil, nil
+        end
+
+        target = target:gsub("^%s+", ""):gsub("%s+$", "")
+
+        if not validActions[action] then
+            return nil, nil
+        end
+
+        return action, target
+    end
+
+    -- ===== COMMAND HANDLER =====
+    local function handleCommand(raw, speakerUserId)
+        if not canUseCommands(speakerUserId) then
+            print("[Command] User " .. speakerUserId .. " not authorized")
+            return
+        end
+
+        local cmd = raw:lower():gsub("^%s+", ""):gsub("%s+$", "")
+        print("[Command] Received: " .. cmd .. " from userId: " .. speakerUserId)
+
+        local unloopAction, unloopTarget = parseUnLoopAction(cmd)
+        if unloopAction then
+            if unloopTarget == "all" then
+                stopLoop(unloopAction, "all")
+            elseif unloopTarget == "selected" then
+                if not selectedName then
+                    warn("[Command] No selected player for :unloop" .. unloopAction .. " selected")
+                    return
+                end
+                stopLoop(unloopAction, selectedName)
+            else
+                stopLoop(unloopAction, unloopTarget)
+            end
+            print("[Command] Stopped loop: " .. unloopAction .. "_" .. unloopTarget)
+            return
+        end
+
+        local unAction, unTarget = parseUnAction(cmd)
+        if unAction then
+            if unTarget == "all" then
+                stopLoop(unAction, "all")
+                print("[Command] Stopped loop: " .. unAction .. "_all")
+            elseif unTarget == "selected" then
+                if not selectedName then
+                    warn("[Command] No selected player for :un" .. unAction .. " selected")
+                    return
+                end
+                stopLoop(unAction, selectedName)
+                print("[Command] Stopped loop: " .. unAction .. "_" .. selectedName)
+            else
+                stopLoop(unAction, unTarget)
+                print("[Command] Stopped loop: " .. unAction .. "_" .. unTarget)
+            end
+            return
+        end
+
+        if cmd == ":kill all" then
+            killAll()
+        elseif cmd == ":kill selected" then
+            if not selectedName then warn("[Command] No selected player") return end
+            killByName(selectedName)
+        elseif cmd:match("^:kill%s+") then
+            local targetName = cmd:sub(7):gsub("^%s+", ""):gsub("%s+$", "")
+            killByName(targetName)
+        elseif cmd == ":loopkill all" then
+            startLoop("kill", "all")
+        elseif cmd == ":loopkill selected" then
+            if not selectedName then warn("[Command] No selected player") return end
+            startLoop("kill", selectedName)
+        elseif cmd:match("^:loopkill%s+") then
+            local targetName = cmd:sub(11):gsub("^%s+", ""):gsub("%s+$", "")
+            startLoop("kill", targetName)
+
+        elseif cmd == ":chaos all" then
+            chaosAll()
+        elseif cmd == ":chaos selected" then
+            if not selectedName then warn("[Command] No selected player") return end
+            chaosByName(selectedName)
+        elseif cmd:match("^:chaos%s+") then
+            local targetName = cmd:sub(8):gsub("^%s+", ""):gsub("%s+$", "")
+            chaosByName(targetName)
+        elseif cmd == ":loopchaos all" then
+            startLoop("chaos", "all")
+        elseif cmd == ":loopchaos selected" then
+            if not selectedName then warn("[Command] No selected player") return end
+            startLoop("chaos", selectedName)
+        elseif cmd:match("^:loopchaos%s+") then
+            local targetName = cmd:sub(12):gsub("^%s+", ""):gsub("%s+$", "")
+            startLoop("chaos", targetName)
+
+        elseif cmd == ":bring all" then
+            bringAll()
+        elseif cmd == ":bring selected" then
+            if not selectedName then warn("[Command] No selected player") return end
+            bringByName(selectedName)
+        elseif cmd:match("^:bring%s+") then
+            local targetName = cmd:sub(7):gsub("^%s+", ""):gsub("%s+$", "")
+            bringByName(targetName)
+        elseif cmd == ":loopbring all" then
+            startLoop("bring", "all")
+        elseif cmd == ":loopbring selected" then
+            if not selectedName then warn("[Command] No selected player") return end
+            startLoop("bring", selectedName)
+        elseif cmd:match("^:loopbring%s+") then
+            local targetName = cmd:sub(11):gsub("^%s+", ""):gsub("%s+$", "")
+            startLoop("bring", targetName)
+
+        elseif cmd == ":crash all" then
+            crashAll()
+        elseif cmd == ":crash selected" then
+            if not selectedName then warn("[Command] No selected player") return end
+            crashByName(selectedName)
+        elseif cmd:match("^:crash%s+") then
+            local targetName = cmd:sub(8):gsub("^%s+", ""):gsub("%s+$", "")
+            crashByName(targetName)
+        elseif cmd == ":loopcrash all" then
+            startLoop("crash", "all")
+        elseif cmd == ":loopcrash selected" then
+            if not selectedName then warn("[Command] No selected player") return end
+            startLoop("crash", selectedName)
+        elseif cmd:match("^:loopcrash%s+") then
+            local targetName = cmd:sub(12):gsub("^%s+", ""):gsub("%s+$", "")
+            startLoop("crash", targetName)
+
+        elseif cmd == ":stun all" then
+            stunAll()
+        elseif cmd == ":stun selected" then
+            if not selectedName then warn("[Command] No selected player") return end
+            stunByName(selectedName)
+        elseif cmd:match("^:stun%s+") then
+            local targetName = cmd:sub(7):gsub("^%s+", ""):gsub("%s+$", "")
+            stunByName(targetName)
+        elseif cmd == ":loopstun all" then
+            startLoop("stun", "all")
+        elseif cmd == ":loopstun selected" then
+            if not selectedName then warn("[Command] No selected player") return end
+            startLoop("stun", selectedName)
+        elseif cmd:match("^:loopstun%s+") then
+            local targetName = cmd:sub(11):gsub("^%s+", ""):gsub("%s+$", "")
+            startLoop("stun", targetName)
+
+        elseif cmd == ":heal me" then
+            healMe()
+        elseif cmd == ":fly" then
+            flyOnce()
+        elseif cmd == ":loopfly" then
+            startFlyLoop()
+        elseif cmd == ":unfly" or cmd == ":stopfly" then
+            stopFlyLoop()
+
+        elseif cmd == ":admin all" then
+            adminAllEnabled = true
+            sendChatMessage("🔴 ADMIN ALL ENABLED - Everyone can use commands")
+            sendChatMessage("📋 AVAILABLE COMMANDS:")
+            task.wait(0.3)
+            sendChatMessage(":kill all | :kill [name] | :loopkill all | :loopkill [name] chaos all | :chaos [name] | :loopchaos all | :loopchaos [name] :bring all | :bring [name] | :loopbring all | :loopbring [name]")
+            task.wait(0.3)
+            sendChatMessage(":crash all | :crash [name] | :loopcrash all | :loopcrash [name]:stun all | :stun [name] | :loopstun all | :loopstun [name]")
+         
+            
+            print("[Admin] Admin all enabled")
+        elseif cmd == ":admin selected" then
+            if not selectedName then warn("[Command] No selected player") return end
+            addFakeAdminByName(selectedName)
+        elseif cmd:match("^:admin%s+") then
+            local targetName = cmd:sub(8):gsub("^%s+", ""):gsub("%s+$", "")
+            addFakeAdminByName(targetName)
+        elseif cmd == ":unadmin all" then
+            adminAllEnabled = false
+            clearAllFakeAdmins()
+            sendChatMessage("❌ ADMIN ALL DISABLED")
+            print("[Admin] Admin all disabled")
+        elseif cmd == ":unadmin selected" then
+            if not selectedName then warn("[Command] No selected player") return end
+            removeFakeAdminByName(selectedName)
+        elseif cmd:match("^:unadmin%s+") then
+            local targetName = cmd:sub(9):gsub("^%s+", ""):gsub("%s+$", "")
+            removeFakeAdminByName(targetName)
+
+        elseif cmd == ":stop" or cmd == ":stopall" then
+            stopAllLoops()
+            
+        end
+    end
+
+    local function broadcastAdminAll()
+        if not adminAllEnabled then return end
+        sendChatMessage("🔴 SERVER NOTIFICATION! | ADMIN ALL ENABLED")
+        task.wait(0.3)
+        sendChatMessage("📋 AVAILABLE COMMANDS:")
+        task.wait(0.3)
+        sendChatMessage(":kill all | :kill [name] | :loopkill all | :loopkill [name] chaos all | :chaos [name] | :loopchaos all | :loopchaos [name] :bring all | :bring [name] | :loopbring all | :loopbring [name]")
+        task.wait(0.3)
+        sendChatMessage(":crash all | :crash [name] | :loopcrash all | :loopcrash [name]:stun all | :stun [name] | :loopstun all | :loopstun [name]")
+    end
+
+    -- ===== UI ELEMENTS =====
+    dropdownRef = AdminTab:AddDropdown("AdminMarvPlayerSelect", {
+        Title       = "Select Player",
+        Description = "Target for commands",
+        Values      = {},
+        Multi       = false,
+        Default     = nil,
+        Callback    = function(val)
+            selectedName = val
+            print("[UI] Player selected: " .. tostring(val))
+        end,
+    })
+
+    AdminTab:AddButton({
+        Title       = "🔄 Refresh List",
+        Description = "Refresh player list",
+        Callback    = function()
+            local names = {}
+            for _, pl in ipairs(PlayersService:GetPlayers()) do
+                if pl ~= LocalPlayer then table.insert(names, pl.Name) end
+            end
+            table.sort(names)
+            dropdownRef.Values = names
+            dropdownRef:SetValue(nil)
+            selectedName = nil
+            print("[UI] Player list refreshed")
+        end,
+    })
+
+    AdminTab:AddToggle("EnableChatAutomation", {
+        Title       = "Enable Chat Automation",
+        Description = "Only YOU can execute commands via chat",
+        Default     = false,
+        Callback    = function(state)
+            enableChatAutomation = state
+            print("[Toggle] Chat Automation: " .. tostring(state))
+            if state then
+                sendChatMessage("✅ ADMIN PANEL ACTIVATED ")
+                sendChatMessage("📋 Use commands via chat or buttons")
+            else
+                stopAllLoops()
+                sendChatMessage("❌ Chat automation disabled")
+            end
+        end,
+    })
+
+    AdminTab:AddToggle("AdminAllEnabled", {
+        Title       = "🔴 Admin All (Everyone)",
+        Description = "EVERYONE can execute commands via chat",
+        Default     = false,
+        Callback    = function(state)
+            adminAllEnabled = state
+            print("[Toggle] Admin All: " .. tostring(state))
+            if state then
+                broadcastAdminAll()
+            else
+                clearAllFakeAdmins()
+                stopAllLoops()
+                sendChatMessage("❌ Admin all disabled")
+            end
+        end,
+    })
+
+    -- ===== ACTION BUTTONS =====
+    local actionButtonData = {
+        {cmd = "kill", icon = "💀", name = "Kill All", desc = "Kill everyone (90 hits)", isAll = true},
+        {cmd = "kill", icon = "💀", name = "Kill Selected", desc = "Kill selected player", isSelected = true},
+        {cmd = "chaos", icon = "👻", name = "Chaos All", desc = "Chaos everyone", isAll = true},
+        {cmd = "chaos", icon = "👻", name = "Chaos Selected", desc = "Chaos selected player", isSelected = true},
+        {cmd = "bring", icon = "🎣", name = "Bring All", desc = "Bring everyone", isAll = true},
+        {cmd = "bring", icon = "🎣", name = "Bring Selected", desc = "Bring selected player", isSelected = true},
+        {cmd = "crash", icon = "💥", name = "Crash All", desc = "Crash everyone (120 hits)", isAll = true},
+        {cmd = "crash", icon = "💥", name = "Crash Selected", desc = "Crash selected player", isSelected = true},
+        {cmd = "stun", icon = "⚡", name = "Stun All", desc = "Stun everyone", isAll = true},
+        {cmd = "stun", icon = "⚡", name = "Stun Selected", desc = "Stun selected player", isSelected = true},
+    }
+
+    for _, btn in ipairs(actionButtonData) do
+        AdminTab:AddButton({
+            Title       = btn.icon .. " " .. btn.name,
+            Description = btn.desc,
+            Callback    = function()
+                if btn.isAll then
+                    if btn.cmd == "kill" then killAll()
+                    elseif btn.cmd == "chaos" then chaosAll()
+                    elseif btn.cmd == "bring" then bringAll()
+                    elseif btn.cmd == "crash" then crashAll()
+                    elseif btn.cmd == "stun" then stunAll() end
+                    sendChatMessage("✅ " .. btn.name .. " executed!")
+                    
+                elseif btn.isSelected then
+                    if not selectedName then
+                        warn("[Button] No player selected")
+                        return
+                    end
+                    if btn.cmd == "kill" then killByName(selectedName)
+                    elseif btn.cmd == "chaos" then chaosByName(selectedName)
+                    elseif btn.cmd == "bring" then bringByName(selectedName)
+                    elseif btn.cmd == "crash" then crashByName(selectedName)
+                    elseif btn.cmd == "stun" then stunByName(selectedName) end
+                    sendChatMessage("✅ " .. btn.name .. " on " .. selectedName .. "!")
+                end
+            end,
+        })
+    end
+
+    -- ===== LOOP BUTTONS =====
+    local loopButtonData = {
+        {cmd = "kill", name = "Loop Kill All"},
+        {cmd = "kill", name = "Loop Kill Selected", isSelected = true},
+        {cmd = "chaos", name = "Loop Chaos All"},
+        {cmd = "chaos", name = "Loop Chaos Selected", isSelected = true},
+        {cmd = "bring", name = "Loop Bring All"},
+        {cmd = "bring", name = "Loop Bring Selected", isSelected = true},
+        {cmd = "crash", name = "Loop Crash All"},
+        {cmd = "crash", name = "Loop Crash Selected", isSelected = true},
+        {cmd = "stun", name = "Loop Stun All"},
+        {cmd = "stun", name = "Loop Stun Selected", isSelected = true},
+    }
+
+    for _, btn in ipairs(loopButtonData) do
+        AdminTab:AddButton({
+            Title       = "🔄 " .. btn.name,
+            Description = "Start looping every 2 seconds (crash: 0.5s)",
+            Callback    = function()
+                if btn.isSelected then
+                    if not selectedName then
+                        warn("[Button] No player selected")
+                        return
+                    end
+                    startLoop(btn.cmd, selectedName)
+                    sendChatMessage("🔄 Loop " .. btn.cmd .. " on " .. selectedName .. " started!")
+                else
+                    startLoop(btn.cmd, "all")
+                    sendChatMessage("🔄 Loop " .. btn.cmd .. " all started!")
+                end
+            end,
+        })
+    end
+
+    -- ===== ADMIN BUTTONS =====
+    AdminTab:AddButton({
+        Title       = "👑 Admin Selected",
+        Description = "Give selected player admin permission",
+        Callback    = function()
+            if not selectedName then
+                warn("[Button] No player selected")
+                return
+            end
+            addFakeAdminByName(selectedName)
+        end,
+    })
+
+    AdminTab:AddButton({
+        Title       = "❌ Remove Admin Selected",
+        Description = "Remove admin permission from selected",
+        Callback    = function()
+            if not selectedName then
+                warn("[Button] No player selected")
+                return
+            end
+            removeFakeAdminByName(selectedName)
+        end,
+    })
+
+    AdminTab:AddButton({
+        Title       = "❌ Remove All Admins",
+        Description = "Clear all fake admin permissions",
+        Callback    = function()
+            clearAllFakeAdmins()
+        end,
+    })
+
+    -- ===== STOP BUTTON =====
+    AdminTab:AddButton({
+        Title       = "⏹️ STOP ALL LOOPS",
+        Description = "Stop all active loops immediately",
+        Callback    = function()
+            stopAllLoops()
+            sendChatMessage("⏹️ All loops stopped!")
+        end,
+    })
+
+    -- ===== CHAT LISTENERS =====
+    local function connectToChatChannels()
+        pcall(function()
+            if TextChatService.TextChannels then
+                for _, channel in ipairs(TextChatService.TextChannels:GetChildren()) do
+                    if channel:IsA("TextChannel") then
+                        channel.MessageReceived:Connect(function(msg)
+                            if msg.Text and msg.TextSource then
+                                handleCommand(msg.Text, msg.TextSource.UserId)
+                            end
+                        end)
+                    end
+                end
+            end
+        end)
+        
+        pcall(function()
+            local oldEvt = ReplicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
+            if oldEvt and oldEvt:FindFirstChild("OnMessageDoneFiltering") then
+                oldEvt.OnMessageDoneFiltering.OnClientEvent:Connect(function(data)
+                    if data and data.Message then
+                        local speaker = PlayersService:FindFirstChild(data.FromSpeaker)
+                        if speaker then
+                            handleCommand(data.Message, speaker.UserId)
+                        end
+                    end
+                end)
+            end
+        end)
+    end
+    
+    task.wait(1)
+    connectToChatChannels()
+    print("[Admin Marvellous] ✅ All systems ready!")
+end
+
+-- <<< BECOME ADMIN FUNCTION >>>
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+local function becomeAdmin()
+    local devGod = RS:FindFirstChild("DevGod")
+    if devGod then
+        local attempts = {
+            function() devGod:FireServer(true) end,
+            function() devGod:FireServer(1) end,
+            function() devGod:FireServer("admin") end,
+            function() devGod:FireServer(LocalPlayer) end,
+            function() devGod:FireServer({IsAdmin = true}) end,
+            function() devGod:FireServer(true, LocalPlayer) end,
+        }
+        
+        for i, attempt in ipairs(attempts) do
+            pcall(function()
+                attempt()
+                print("[BECOME ADMIN] Attempt", i)
+            end)
+        end
+    end
+    
+    local nuke = RS:FindFirstChild("Nuke")
+    if nuke then
+        pcall(function()
+            nuke:FireServer()
+            print("[BECOME ADMIN] Nuke fired")
+        end)
+    end
+    
+    local messageChat = RS:FindFirstChild("MessageChat")
+    if messageChat then
+        pcall(function()
+            messageChat:FireServer("/admin")
+            messageChat:FireServer("/giveme admin")
+            print("[BECOME ADMIN] Admin commands sent")
+        end)
+    end
+end
+Window:SelectTab(1)
